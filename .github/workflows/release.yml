@@ -121,6 +121,11 @@ jobs:
             echo "signed $OUT ($(du -h "$OUT" | cut -f1))"
           done
           test "$found" -gt 0 || { echo "No unsigned APK found"; exit 1; }
+      # R8 cannot see a call made from Rust by name and will happily keep a class while dropping the method —
+      # that is how 0.3.1 and 0.4.0 shipped a dead in-app updater, a dead widget and dead privacy toggles.
+      - name: Prove the JNI entry points survived R8
+        run: python3 scripts/check-jni-keeps.py Atonacht-*.apk
+
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}

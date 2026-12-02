@@ -14,6 +14,12 @@ DIR=$(dirname "$MAIN")
 for f in android/kotlin/*.kt; do
   sed "s/__PACKAGE__/$PKG/" "$f" > "$DIR/$(basename "$f")"
 done
+
+# R8 cannot see a call made from Rust by name, so a release build keeps these classes and throws their methods away.
+# The keep rules are why the widget, the privacy flags and the in-app updater work on a signed APK at all.
+sed "s/__PACKAGE__/$PKG/" android/proguard-additions.pro > "src-tauri/gen/android/app/atonacht-keeps.pro"
+echo "Keep rules: android/proguard-additions.pro -> app/atonacht-keeps.pro"
+
 mkdir -p "$APP/res/layout" "$APP/res/xml" "$APP/res/drawable"
 cp android/res/layout/*.xml "$APP/res/layout/"
 cp android/res/xml/*.xml "$APP/res/xml/"
