@@ -1,4 +1,4 @@
-import { addDays, parseDate, pad, shortDate, today as todayStr, fmt } from "./dates";
+import { addDays, parseDate, pad, shortDate, fmt } from "./dates";
 import { Task } from "./tasks";
 
 export interface RemindSettings {
@@ -104,5 +104,4 @@ export function planReminders(tasks: Task[], now: number, s: RemindSettings, hor
   return out.sort((a, b) => a.at - b.at).slice(0, max);
 }
 
-export const todayKey = () => todayStr();
 export const hhmm = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;

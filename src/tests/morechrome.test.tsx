@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 /** A vault with one task per note, and #work in two of the four notes. */
 async function boot() {
@@ -35,7 +35,7 @@ describe("the board on a phone", () => {
     await screen.findByText("Alpha");
 
     const seg = document.querySelector(".colseg")! as HTMLElement;
-    const tabs = within(seg).getAllByRole("tab");
+    const tabs = within(seg).getAllByRole("button");
     expect(tabs.map((t) => t.textContent?.replace(/\s+/g, " ").trim())).toEqual(["To do 6", "Doing 0", "Done 0"]);
 
     // stacked, only one on screen — six cards were four sideways swipes inside a column before this
@@ -43,9 +43,12 @@ describe("the board on a phone", () => {
     expect(visible()).toHaveLength(1);
     expect(visible()[0].getAttribute("aria-label")).toBe("To do");
 
-    fireEvent.click(within(seg).getByRole("tab", { name: /^Done/ }));
+    fireEvent.click(within(seg).getByRole("button", { name: /^Done/ }));
     expect(visible()).toHaveLength(1);
     expect(visible()[0].getAttribute("aria-label")).toBe("Done");
+    // the pressed button is what a screen reader hears: the columns are list items, so they cannot be tab panels
+    expect(within(seg).getByRole("button", { name: /^Done/ }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(seg).getByRole("button", { name: /^To do/ }).getAttribute("aria-pressed")).toBe("false");
     // jsdom does not apply CSS, so the check is the class the stylesheet keys off
     expect(columns().find((c) => c.getAttribute("aria-label") === "To do")!.className).toContain("hidden");
   });
@@ -75,6 +78,33 @@ describe("the command palette", () => {
     const rows = await screen.findAllByRole("option").catch(() => []);
     expect(rows.length).toBeGreaterThan(0);
     expect(rows.some((r) => /Action/.test(r.textContent ?? ""))).toBe(false);
+  });
+});
+
+describe("the drawer on a phone", () => {
+  it("is a modal dialog while it is open: named, announced as expanded, closed by Escape, focus handed back", async () => {
+    await boot();
+    const menu = screen.getByRole("button", { name: "Open the menu" });
+    const side = document.getElementById("app-sidebar")!;
+    expect(menu.getAttribute("aria-expanded")).toBe("false");
+    expect(menu.getAttribute("aria-controls")).toBe("app-sidebar");
+    expect(side.hasAttribute("inert")).toBe(true); // shut: Tab must not wander into an off-screen panel
+    expect(side.hasAttribute("role")).toBe(false); // and nothing announces a panel that is not there
+
+    fireEvent.click(menu);
+    expect(menu.getAttribute("aria-expanded")).toBe("true");
+    expect(side.getAttribute("role")).toBe("dialog"); // it is a drawer at this width, not a sidebar
+    expect(side.getAttribute("aria-label")).toBe("Menu");
+    expect(side.getAttribute("aria-modal")).toBe("true");
+    expect(side.hasAttribute("inert")).toBe(false);
+    expect(document.querySelector(".main")!.hasAttribute("inert")).toBe(true); // the page behind it is out of reach
+    expect(document.activeElement).toBe(side);
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(menu.getAttribute("aria-expanded")).toBe("false"));
+    expect(side.hasAttribute("inert")).toBe(true);
+    expect(document.querySelector(".main")!.hasAttribute("inert")).toBe(false);
+    expect(document.activeElement).toBe(menu);
   });
 });
 
