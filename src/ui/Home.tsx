@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { longDate, today } from "../lib/dates";
+import { ago, longDate, today } from "../lib/dates";
 import { describeWhen, parseWhen } from "../lib/natural";
 import { applyCarryOver, dailyPath, findCarryOver } from "../lib/daily";
 import { noteTitle, snippet } from "../lib/markdown";
@@ -10,7 +10,7 @@ import { useStore } from "../store";
 import { Icon, NewFolderDialog, PageHead, TaskRow } from "./common";
 
 export function Home() {
-  const { notes, tasks, dirs, ready, error, conflicts, pinned, openDaily, save, addTaskToToday } = useStore();
+  const { notes, mtimes, tasks, dirs, ready, error, conflicts, pinned, openDaily, save, addTaskToToday } = useStore();
   const { prefs, setPrefs } = usePrefs();
   const { go } = useNav();
   const [text, setText] = useState("");
@@ -65,17 +65,21 @@ export function Home() {
   return (
     <>
       <PageHead sub={longDate(t)} title="Home" />
-      {conflicts.length > 0 && (
-        <button className="banner warnb" onClick={() => go({ name: "conflicts" })}>
-          <Icon name="alert" size={20} /><span className="grow">{conflicts.length} sync conflict{conflicts.length > 1 ? "s" : ""} to review</span><span className="chip">Review</span>
-        </button>
-      )}
-      {showCarry && (
-        <div className="banner quiet">
-          <Icon name="clock" size={18} />
-          <span className="grow">{carry.tasks.length} unfinished task{carry.tasks.length > 1 ? "s" : ""} from {longDate(carry.date)}</span>
-          <button className="pill" onClick={() => setPrefs({ carryDismissed: t })}>Dismiss</button>
-          <button className="pill on" onClick={doCarry}>Carry over</button>
+      {(conflicts.length > 0 || showCarry) && (
+        <div className="strip">
+          <Icon name="alert" size={16} />
+          <span className="grow striplabel">
+            {conflicts.length > 0 && <b>{conflicts.length} conflict{conflicts.length > 1 ? "s" : ""}</b>}
+            {conflicts.length > 0 && showCarry && " · "}
+            {showCarry && carry && <>{carry.tasks.length} carried</>}
+          </span>
+          {conflicts.length > 0 && <button className="striplink" onClick={() => go({ name: "conflicts" })}>Review ›</button>}
+          {showCarry && carry && (
+            <>
+              <button className="ib" aria-label="Dismiss" onClick={() => setPrefs({ carryDismissed: t })}><Icon name="x" size={16} /></button>
+              <button className="btn" onClick={doCarry}>Carry</button>
+            </>
+          )}
         </div>
       )}
       <section className="card stack">
@@ -134,13 +138,27 @@ export function Home() {
         </>
       )}
       <div className="cap">Folders</div>
-      <div className="grid">
-        {folders.map((f) => (
-          <button key={f} className="fold" onClick={() => go({ name: "notes", folder: f })}>
-            <Icon name="folder" /><span className="fname">{f}</span><span className="muted small">{plural(count(f), "note")}</span>
-          </button>
-        ))}
-        <button className="fold new" onClick={() => setNewFolder(true)}>+ New folder</button>
+      <div className="folds">
+        {folders.map((f) => {
+          // The latest note in the folder says more than how many notes are inside it.
+          let last: { path: string; mtime: number } | null = null;
+          for (const p in notes) {
+            if (!p.startsWith(f + "/")) continue;
+            const mtime = mtimes[p] ?? 0;
+            if (!last || mtime > last.mtime) last = { path: p, mtime };
+          }
+          return (
+            <button key={f} className="folder" onClick={() => go({ name: "notes", folder: f })}>
+              <Icon name="folder" size={18} />
+              <span className="grow fcol">
+                <span className="fname">{f}</span>
+                <span className="pv">{last ? noteTitle(last.path, notes[last.path]) : plural(count(f), "note")}</span>
+              </span>
+              {last && <span className="when">{ago(last.mtime)}</span>}
+            </button>
+          );
+        })}
+        <button className="folder new" onClick={() => setNewFolder(true)}>+ New folder</button>
       </div>
       {newFolder && <NewFolderDialog onClose={() => setNewFolder(false)} />}
     </>

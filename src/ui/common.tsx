@@ -239,42 +239,49 @@ export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Ta
       <SwipePanel dx={dx} commit={COMMIT} cap={CAP} right={prefs.swipeRight} left={prefs.swipeLeft} />
       <div className="rowin" style={{ transform: `translateX(${dx}px)`, transition: dragging ? "none" : undefined }}>
       <input type="checkbox" checked={task.done} onChange={() => toggle(task)} aria-label={`Complete: ${task.title}`} />
-      {renaming ? (
-        <input
-          className="in rowrename grow"
-          value={draft}
-          autoFocus
-          aria-label="Task title"
-          enterKeyHint="done"
-          onChange={(e) => setDraft(e.target.value)}
-          onBlur={() => commitRename()}
-          onKeyDown={(e) => {
-            if (composing(e)) return; // the Enter that confirms an IME candidate is not a commit
-            if (e.key === "Enter") { e.preventDefault(); commitRename(); }
-            if (e.key === "Escape") { e.preventDefault(); setRenaming(false); }
-          }}
-        />
-      ) : (
-        <button
-          className={`link grow${task.done ? " done" : ""}`}
-          onClick={() => {
-            if (held.current) { held.current = false; return; } // the long press already opened the editor
-            if (swiped.current) return; // a swipe is not a tap
-            setDraft(task.title);
-            setRenaming(true);
-          }}
-        >{task.title}</button>
-      )}
-      <span className="taskmeta">
-        {task.priority === "high" && <span className="chip hi">high</span>}
-        {task.due && <span className={`chip${overdue ? " warn" : ""}`}>{shortDate(task.due)}{task.at ? `, ${atLabel(task.at)}` : ""}</span>}
-        {task.repeat && <span className="chip">↻ {task.repeat}</span>}
-        {source && (
-          <button className="chip chipbtn" onClick={() => go({ name: "editor", path: task.path })}>
-            {isDailyPath(task.path) ? `Daily · ${shortDate(dateOfDaily(task.path))}` : task.path.split("/").pop()!.replace(/\.md$/, "")}
-          </button>
+      <div className="rmain">
+        {renaming ? (
+          <input
+            className="in rowrename"
+            value={draft}
+            autoFocus
+            aria-label="Task title"
+            enterKeyHint="done"
+            onChange={(e) => setDraft(e.target.value)}
+            onBlur={() => commitRename()}
+            onKeyDown={(e) => {
+              if (composing(e)) return; // the Enter that confirms an IME candidate is not a commit
+              if (e.key === "Enter") { e.preventDefault(); commitRename(); }
+              if (e.key === "Escape") { e.preventDefault(); setRenaming(false); }
+            }}
+          />
+        ) : (
+          <button
+            className={`link${task.done ? " done" : ""}`}
+            onClick={() => {
+              if (held.current) { held.current = false; return; } // the long press already opened the editor
+              if (swiped.current) return; // a swipe is not a tap
+              setDraft(task.title);
+              setRenaming(true);
+            }}
+          >{task.title}</button>
         )}
-      </span>
+        {/* One line instead of a stack of chips: the date, the repeat, and the note it lives in, in words. */}
+        <span className="tmeta">
+          {task.priority === "high" && (
+            <svg className="tflag" viewBox="0 0 24 24" fill="currentColor" aria-label="High priority"><path d="M6 3v18l6-4 6 4V3z" /></svg>
+          )}
+          {task.due && <span className={overdue ? "due over" : "due"}>{shortDate(task.due)}{task.at ? `, ${atLabel(task.at)}` : ""}</span>}
+          {task.repeat && <span className="rep">↻ {task.repeat}</span>}
+          {source && (
+            <button className="mlink" onClick={() => go({ name: "editor", path: task.path })}>
+              {isDailyPath(task.path)
+                ? (dateOfDaily(task.path) === task.due ? "Daily" : `Daily · ${shortDate(dateOfDaily(task.path))}`)
+                : task.path.split("/").pop()!.replace(/\.md$/, "")}
+            </button>
+          )}
+        </span>
+      </div>
       </div>
       {edit && <TaskDialog task={task} onClose={() => setEdit(false)} />}
     </div>

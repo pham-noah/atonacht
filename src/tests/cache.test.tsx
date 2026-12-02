@@ -57,7 +57,7 @@ describe("fast startup", () => {
 
     // second start: same notes on disk, so nothing needs reading
     const second = await start();
-    await waitFor(() => expect(document.querySelector(".fold")).toBeTruthy());
+    await waitFor(() => expect(document.querySelector(".folder")).toBeTruthy());
     await new Promise((r) => setTimeout(r, 50));
     expect(total).toBeGreaterThanOrEqual(5);
     expect(second.read).not.toHaveBeenCalled();

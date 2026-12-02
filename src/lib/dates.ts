@@ -31,6 +31,16 @@ export const shortDate = (s: string) => {
   const d = parseDate(s);
   return `${d.getDate()} ${MONTHS[d.getMonth()].slice(0, 3)}`;
 };
+/** "now", "12m", "3h", "2d", then the date — how long ago a note changed, in the width of one chip. */
+export const ago = (ms: number, now = Date.now()) => {
+  const mins = Math.floor(Math.max(0, now - ms) / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) return `${hours}h`;
+  const days = Math.floor(hours / 24);
+  return days < 7 ? `${days}d` : shortDate(fmt(new Date(ms)));
+};
 
 const daysInMonth = (y: number, m: number) => new Date(y, m + 1, 0).getDate();
 

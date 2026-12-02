@@ -5,7 +5,7 @@ import { usePrefs } from "../prefs";
 import { groupTasks } from "../lib/tasks";
 import { describeQuery, parseQuery, taskMatches } from "../lib/search";
 import { useStore } from "../store";
-import { PageHead, TaskRow } from "./common";
+import { Icon, PageHead, TaskRow } from "./common";
 
 const PAGE = 100; // rows drawn per section before "Show more"
 
@@ -47,21 +47,22 @@ export function Tasks() {
         onChange={(e) => setQ(e.target.value)}
       />
       {parsed.filtered && <p className="muted small queryhint">{describeQuery(parsed)} · {matched.length} task{matched.length === 1 ? "" : "s"}</p>}
-      <div className="pills">
-        <button className={`pill${status === "open" ? " on" : ""}`} onClick={() => setStatus("open")}>Open</button>
-        <button className={`pill${status === "done" ? " on" : ""}`} onClick={() => setStatus("done")}>Done{done.length ? ` · ${done.length}` : ""}</button>
-        {tags.map((x) => (
-          <button key={x} className={`pill${tag === x ? " on" : ""}`} onClick={() => setTag(tag === x ? null : x)}>#{x}</button>
-        ))}
+      {/* One control row: the status switch, then the tags beside it — two rows used to look identical but do different jobs. */}
+      <div className="filterrow">
+        <div className="seg" aria-label="Status">
+          <button aria-pressed={status === "open"} className={status === "open" ? "on" : ""} onClick={() => setStatus("open")}>Open<span className="segcount">{open}</span></button>
+          <button aria-pressed={status === "done"} className={status === "done" ? "on" : ""} onClick={() => setStatus("done")}>Done<span className="segcount">{done.length}</span></button>
+        </div>
+        {tags.length > 0 && (
+          <div className="pillrow scrollrow tagrow">
+            {tags.map((x) => (
+              <button key={x} className={`chip${tag === x ? " on" : ""}`} aria-pressed={tag === x} onClick={() => setTag(tag === x ? null : x)}>
+                #{x}{tag === x && <Icon name="x" size={12} />}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
-      <form className="addrow" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { addTaskToToday(text.trim()); setText(""); } }}>
-        <input className="in" placeholder="Add a task to today’s note" value={text} onChange={(e) => setText(e.target.value)} />
-        <button className="btn" type="submit">Add</button>
-      </form>
-      {(() => {
-        const said = parseWhen(text);
-        return said.day || said.at ? <p className="muted small addhint">{describeWhen(said)}</p> : null;
-      })()}
       <section className="card">
         {status === "open" ? (
           sections.map(([title, list]) => list.length > 0 && (
@@ -78,6 +79,15 @@ export function Tasks() {
         )}
         {(status === "open" ? open === 0 : done.length === 0) && <p className="muted">{searching ? "Nothing matches this search." : "Nothing here."}</p>}
       </section>
+      {/* Capture at the end of the list instead of a second bar over the top of it: the + still opens the quick dialog. */}
+      <form className="addrow" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { addTaskToToday(text.trim()); setText(""); } }}>
+        <input className="in" placeholder="Add a task to today’s note" value={text} onChange={(e) => setText(e.target.value)} />
+        <button className="btn" type="submit">Add</button>
+      </form>
+      {(() => {
+        const said = parseWhen(text);
+        return said.day || said.at ? <p className="muted small addhint">{describeWhen(said)}</p> : null;
+      })()}
     </>
   );
 }

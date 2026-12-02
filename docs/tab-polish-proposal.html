@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Atonacht — five tabs, drawn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --txt:#F4F2FA; --muted:#C3C7DD; --line:rgba(255,255,255,.2); --card:rgba(255,255,255,.10);
+    --fld:rgba(255,255,255,.08); --chip:rgba(255,255,255,.14); --acc:#5B9DFF; --accT:#06101F;
+    --hiB:color-mix(in srgb,var(--acc) 24%,transparent); --warn:#FF9DB8;
+    --bg:radial-gradient(60% 45% at 88% 0%,rgba(91,157,255,.22),transparent 62%),
+         radial-gradient(55% 45% at 0% 100%,rgba(150,120,255,.2),transparent 60%),
+         linear-gradient(160deg,#0B0E22,#0F1330 55%,#0A0C1C);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:#080A16;color:var(--txt);font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  .wrap{max-width:1120px;margin:0 auto;padding:40px 28px 80px}
+  .deckhead{display:flex;align-items:flex-end;gap:20px;flex-wrap:wrap;border-bottom:1px solid rgba(255,255,255,.1);padding-bottom:20px;margin-bottom:8px}
+  .deckhead h1{font:500 40px/1.1 Fraunces,Georgia,serif;margin:0}
+  .deckhead p{margin:0;max-width:52ch;color:var(--muted)}
+  .kpi{display:flex;gap:22px;margin:14px 0 34px;flex-wrap:wrap}
+  .kpi div{font-size:13px;color:var(--muted)}
+  .kpi b{display:block;font:500 24px/1.1 Fraunces,Georgia,serif;color:var(--txt)}
+  section.tab{padding:34px 0 30px;border-top:1px solid rgba(255,255,255,.08)}
+  .tabhead{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-bottom:6px}
+  .tabhead h2{font:500 28px/1.2 Fraunces,Georgia,serif;margin:0}
+  .tabhead .why{color:var(--muted);font-size:14px;max-width:60ch}
+  .pair{display:flex;gap:26px;align-items:flex-start;margin-top:18px;flex-wrap:wrap}
+  .now{margin:0;flex:none}
+  .now img{width:230px;border-radius:18px;border:1px solid rgba(255,255,255,.18);display:block}
+  .now figcaption{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:8px}
+  .notes{margin:16px 0 0;padding:0;list-style:none;max-width:44ch;flex:1;min-width:280px}
+  .notes li{position:relative;padding-left:18px;margin-bottom:9px;font-size:13.5px;color:#DCD9EA}
+  .notes li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+  .notes li b{font-weight:600;color:#fff}
+
+  /* ---------- the phone, drawn ---------- */
+  .phone{width:390px;height:700px;flex:none;border-radius:34px;border:1px solid rgba(255,255,255,.16);
+    background:var(--bg);position:relative;overflow:hidden;display:flex;flex-direction:column;
+    box-shadow:0 24px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.16)}
+  .p-top{height:54px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex:none}
+  .p-top .name{font:500 17px Fraunces,Georgia,serif;opacity:.9}
+  .ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--chip);border:1px solid var(--line)}
+  .p-body{flex:1;overflow:hidden;padding:2px 16px 0}
+  .h1{font:500 30px/1.15 Fraunces,Georgia,serif;margin:0}
+  .sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+  .cap{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:600;padding:16px 0 7px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.16), 0 10px 30px rgba(0,0,0,.22);backdrop-filter:blur(20px)}
+  .stack{display:flex;flex-direction:column;gap:10px}
+  .strip{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:14px;
+    background:linear-gradient(100deg,color-mix(in srgb,var(--warn) 16%,transparent),color-mix(in srgb,var(--acc) 14%,transparent));
+    border:1px solid var(--line);font-size:13px}
+  .strip .btn{height:30px;padding:0 12px;font-size:12.5px}
+  .btn{height:36px;padding:0 16px;border-radius:999px;border:1px solid transparent;background:var(--acc);color:var(--accT);font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap}
+  .btn.ghost{background:transparent;color:var(--txt);border-color:var(--line);font-weight:500}
+  .btn.sm{height:30px;padding:0 12px;font-size:12.5px}
+  .chip{font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+  .chip.on{background:var(--acc);color:var(--accT);border-color:transparent;font-weight:600}
+  .chip.hi{background:var(--hiB);color:var(--acc);border-color:transparent;font-weight:600}
+  .chip.warn{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 55%,transparent)}
+  .chip.x{display:inline-flex;gap:6px;align-items:center}
+  .row{display:flex;align-items:center;gap:10px}
+  .grow{flex:1;min-width:0}
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+  .addrow{display:flex;gap:8px;align-items:center;background:var(--fld);border:1px solid var(--line);border-radius:999px;padding:4px 4px 4px 15px}
+  .addrow .ph{color:var(--muted);font-size:13.5px;flex:1}
+  .addrow .btn{height:34px}
+  .tabbar{height:62px;flex:none;display:grid;grid-template-columns:repeat(5,1fr);align-items:center;justify-items:center;
+    border-top:1px solid var(--line);background:rgba(10,13,30,.86);backdrop-filter:blur(20px);margin-top:auto}
+  .tb{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--muted);min-width:56px;min-height:44px;justify-content:center}
+  .tb svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .tb.on{color:var(--acc)}
+
+  /* home */
+  .folder{display:flex;align-items:center;gap:10px;padding:11px 13px;border-radius:14px;background:var(--card);border:1px solid var(--line)}
+  .folder .nm{font-weight:500;font-size:14px}
+  .folder .pv{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .folder .when{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .dash{border:1px dashed var(--line);border-radius:14px;padding:10px;text-align:center;color:var(--muted);font-size:13px}
+  .today-count{display:flex;gap:8px;align-items:center;margin-top:6px}
+  .donut{width:22px;height:22px;border-radius:50%;background:conic-gradient(var(--acc) 0 60%,rgba(255,255,255,.16) 0);position:relative;flex:none}
+  .donut::after{content:"";position:absolute;inset:4px;border-radius:50%;background:#10142C}
+
+  /* tasks */
+  .search{display:flex;align-items:center;gap:9px;height:44px;border-radius:999px;background:var(--fld);border:1px solid var(--line);padding:0 8px 0 14px;color:var(--muted);font-size:13.5px}
+  .seg{display:flex;background:var(--fld);border:1px solid var(--line);border-radius:999px;padding:3px;gap:2px}
+  .seg div{flex:1;text-align:center;font-size:13px;padding:7px 0;border-radius:999px;color:var(--muted);font-weight:500}
+  .seg div.on{background:var(--acc);color:var(--accT);font-weight:600}
+  .trow{display:flex;align-items:flex-start;gap:11px;padding:11px 2px;border-bottom:1px solid rgba(255,255,255,.08)}
+  .box{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--line);background:var(--fld);flex:none;margin-top:1px}
+  .box.done{background:var(--acc);border-color:var(--acc);display:grid;place-items:center}
+  .t{tfont:inherit}
+  .title{font-size:14.5px}
+  .meta{font-size:12px;color:var(--muted);margin-top:2px;display:flex;gap:7px;align-items:center;flex-wrap:nowrap;overflow:hidden}
+  .meta .due{color:var(--warn)}
+  .flag{width:14px;height:14px;color:var(--acc);flex:none}
+  .fade{position:absolute;right:0;top:0;bottom:0;width:38px;background:linear-gradient(90deg,transparent,#0F1330)}
+  .scroll{position:relative;overflow:hidden}
+  .addpin{flex:none;padding:8px 16px;background:rgba(10,13,30,.9);border-top:1px solid var(--line);backdrop-filter:blur(20px)}
+  .hint{font-size:11.5px;color:var(--muted);display:flex;gap:14px;padding:8px 2px 0}
+
+  /* board */
+  .boardhead{display:flex;align-items:center;gap:8px;padding:6px 0 10px;flex-wrap:nowrap}
+  .boardhead .h1{font-size:24px;white-space:nowrap}
+  .cols{display:flex;gap:9px;align-items:baseline}
+  .coldot{width:7px;height:7px;border-radius:50%;background:var(--line)}
+  .coldot.on{background:var(--acc)}
+  .bcard{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 12px;display:flex;gap:10px;align-items:flex-start}
+  .handle{width:12px;flex:none;display:flex;flex-direction:column;gap:3px;margin-top:5px}
+  .handle i{display:block;height:2px;border-radius:2px;background:rgba(255,255,255,.28)}
+  .bcard .title{font-size:14px;font-weight:500}
+  .bcard .meta{margin-top:4px}
+
+  /* notes */
+  .nrow{display:flex;gap:10px;align-items:flex-start;padding:11px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+  .nrow .title{font-size:14.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .nrow .pv{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .nrow .when{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;padding-top:2px}
+  .pin{width:13px;height:13px;stroke:var(--acc);fill:none;stroke-width:1.8}
+
+  /* calendar */
+  .calhead{display:flex;align-items:center;gap:10px;padding:4px 0 12px}
+  .calhead .m{font:500 22px/1.2 Fraunces,Georgia,serif;letter-spacing:-.01em;white-space:nowrap}
+  .arrows{display:flex;gap:6px;margin-left:auto}
+  .wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;font-size:10.5px;color:var(--muted);text-align:center;padding-bottom:2px}
+  .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .cell{height:38px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:13.5px;font-variant-numeric:tabular-nums;border-radius:12px;position:relative}
+  .cell.dim{color:rgba(255,255,255,.28)}
+  .cell.today{background:var(--acc);color:var(--accT);font-weight:600}
+  .cell.sel{box-shadow:inset 0 0 0 1.5px var(--acc)}
+  .dot{width:5px;height:5px;border-radius:50%;background:var(--acc)}
+  .ring{width:5px;height:5px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
+  .weekline{display:flex;gap:8px;align-items:center;font-size:12.5px;color:var(--muted);padding:12px 0 4px}
+  .agenda{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:12px 0 4px}
+  .agenda .d{font:500 18px Fraunces,Georgia,serif}
+  .link{font-size:12.5px;color:var(--acc)}
+
+  /* shared rules */
+  .rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin-top:18px}
+  .rule{padding:14px;border-radius:16px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04)}
+  .rule b{display:block;margin-bottom:4px;font-size:13.5px}
+  .rule span{font-size:12.5px;color:var(--muted)}
+  .demo{display:flex;gap:8px;align-items:center;margin-top:10px}
+  .old{font-size:11px;color:var(--muted);text-decoration:line-through}
+  .new{font-size:11px;color:var(--acc)}
+  @media (max-width:900px){.wrap{padding:24px 16px 60px}.phone{width:100%;max-width:390px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="deckhead">
+    <h1>Five tabs, drawn</h1>
+    <p>Each tab as it is today, and the same tab with the chrome taken off it. Same theme, same type — nothing here
+       needs a new dependency, and every change is a layout change in files that already exist.</p>
+  </div>
+
+  <div class="kpi">
+    <div><b>258 px</b>before the first task on Tasks</div>
+    <div><b>27</b>tap targets under 44 px there</div>
+    <div><b>48</b>on Board</div>
+    <div><b>441 px</b>before the calendar's grid ends into content</div>
+  </div>
+
+  <!-- ============ HOME ============ -->
+  <section class="tab" id="home">
+    <div class="tabhead">
+      <h2>Home</h2>
+      <span class="why">Two full-width banners own the top of the screen, and the folder cards say only how many notes
+        are inside — the least useful number on the page.</span>
+    </div>
+    <div class="pair">
+      <figure class="now"><img src="tab-home-now.png" alt="Home today"><figcaption>now</figcaption></figure>
+      <div class="phone">
+        <div class="p-top"><span class="name">Atonacht</span>
+          <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></div>
+        <div class="p-body">
+          <h1 class="h1">Home</h1>
+          <p class="sub">Wednesday, 2 December</p>
+
+          <div class="strip" style="margin-top:8px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="var(--warn)" stroke-width="2" stroke-linecap="round"><path d="M12 8v5M12 16.5v.5"/><path d="M10.3 3.9 2.4 18a2 2 0 0 0 1.7 3h15.8a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/></svg>
+            <span class="grow"><b>1 conflict</b> · 2 carried over</span>
+            <button class="btn ghost sm">Review</button>
+            <button class="btn sm">Carry</button>
+          </div>
+
+          <div class="card" style="margin-top:8px;padding:12px">
+            <div class="row">
+              <div class="grow"><div class="h1" style="font-size:21px">Today</div></div>
+              <span class="today-count"><span class="donut"></span><span class="sub" style="margin:0">1 of 3</span></span>
+            </div>
+            <div style="margin-top:6px">
+              <div class="trow" style="padding:7px 0"><span class="box done"></span>
+                <div class="grow"><div class="title" style="color:var(--muted);text-decoration:line-through">Send invoice</div></div>
+                <span class="sub" style="margin:0;font-size:11.5px">done</span></div>
+              <div class="trow" style="padding:7px 0"><span class="box"></span>
+                <div class="grow"><div class="title">Draft methods section</div>
+                  <div class="meta"><span>10:00</span>·<span>Daily notes</span></div></div>
+                <svg class="flag" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3v18l6-4 6 4V3z" opacity=".9"/></svg></div>
+              <div class="trow" style="padding:7px 0;border-bottom:none"><span class="box"></span>
+                <div class="grow"><div class="title">Book dentist</div>
+                  <div class="meta"><span>16:30</span>·<span>Personal</span></div></div></div>
+            </div>
+            <div class="addrow" style="margin-top:6px">
+              <span class="ph">Add a task to today…</span><button class="btn">Add</button>
+            </div>
+          </div>
+
+          <div class="cap" style="padding:10px 0 6px">Folders</div>
+          <div class="stack" style="gap:8px">
+            <div class="folder" style="padding:9px 13px"><div class="grow"><div class="nm">Daily notes</div><div class="pv">Thursday, 1 December</div></div><span class="when">2h</span></div>
+            <div class="folder" style="padding:9px 13px"><div class="grow"><div class="nm">Thesis</div><div class="pv">Draft methods section</div></div><span class="when">3d</span></div>
+            <div class="dash" style="padding:8px">＋ New folder</div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <span class="tb on"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z"/></svg>Home</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M9 12.5l2 2 4.5-5"/><rect x="4" y="4" width="16" height="16" rx="4"/></svg>Tasks</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="5" height="14" rx="1.5"/><rect x="10" y="5" width="5" height="10" rx="1.5"/><rect x="17" y="5" width="4" height="7" rx="1.5"/></svg>Board</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M6 4h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M9 12h6M9 16h4"/></svg>Notes</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Calendar</span>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>One strip, not two cards.</b> A conflict and two carry-overs become one 48 px row with both actions in
+          it — 110 px back above the fold, so Today and the first folder both fit.</li>
+        <li><b>Today is the list, not a sentence.</b> The ring shows progress, the rows are today's tasks — checkable
+          where you are — and only then the add field.</li>
+        <li><b>Folders show the last note, not the count.</b> “Draft methods section · 3d” tells you whether to go
+          in; “1 note” never does. The whole card stays one tap target.</li>
+        <li><b>New folder is a card where the folder will be</b> — the dashed tile sits in the grid it adds to.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ TASKS ============ -->
+  <section class="tab" id="tasks">
+    <div class="tabhead">
+      <h2>Tasks</h2>
+      <span class="why">Search, two filter rows and a second add bar stack 258 px above the first task. The filter row
+        mixes a status switch with a tag, and the FAB covers the row behind it.</span>
+    </div>
+    <div class="pair">
+      <figure class="now"><img src="tab-tasks-now.png" alt="Tasks today"><figcaption>now</figcaption></figure>
+      <div class="phone">
+        <div class="p-top"><span class="name">Atonacht</span>
+          <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></div>
+        <div class="p-body">
+          <h1 class="h1">All tasks</h1>
+          <p class="sub">8 open · 4 notes</p>
+
+          <div class="search" style="margin-top:12px">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4 4"/></svg>
+            <span class="grow">due:overdue, #tag…</span>
+            <span class="chip on" style="padding:5px 10px">2 filters</span>
+          </div>
+
+          <div class="row" style="margin-top:10px;gap:8px">
+            <div class="seg" style="flex:1">
+              <div class="on">Open 8</div><div>Done 3</div>
+            </div>
+          </div>
+          <div class="scroll" style="margin-top:8px">
+            <div class="row" style="gap:7px">
+              <span class="chip x hi">#thesis<svg width="9" height="9" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+              <span class="chip x hi">due:overdue<svg width="9" height="9" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3" fill="none"><path d="M6 6l12 12M18 6 6 18"/></svg></span>
+              <span class="chip">＋</span>
+            </div>
+            <div class="fade"></div>
+          </div>
+
+          <div class="cap">Overdue</div>
+          <div class="trow">
+            <span class="box"></span>
+            <div class="grow">
+              <div class="row" style="gap:7px"><span class="grow title">Send invoice</span>
+                <svg class="flag" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3v18l6-4 6 4V3z" opacity=".9"/></svg></div>
+              <div class="meta"><span class="due">1 Dec</span>·<span>daily</span>·<span>Daily notes</span></div>
+            </div>
+          </div>
+          <div class="trow">
+            <span class="box"></span>
+            <div class="grow">
+              <div class="title">Book dentist</div>
+              <div class="meta"><span>1 Dec</span>·<span>Personal</span></div>
+            </div>
+          </div>
+
+          <div class="cap">This week</div>
+          <div class="trow">
+            <span class="box"></span>
+            <div class="grow">
+              <div class="title">Draft methods section</div>
+              <div class="meta"><span>3 Dec</span>·<span>#thesis</span></div>
+            </div>
+          </div>
+          <div class="trow">
+            <span class="box"></span>
+            <div class="grow">
+              <div class="title">Renew bus pass</div>
+              <div class="meta"><span>4 Dec</span>·<span>monthly</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="addpin"><div class="addrow"><span class="ph">Add a task…</span><button class="btn">Add</button></div></div>
+        <div class="tabbar">
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z"/></svg>Home</span>
+          <span class="tb on"><svg viewBox="0 0 24 24"><path d="M9 12.5l2 2 4.5-5"/><rect x="4" y="4" width="16" height="16" rx="4"/></svg>Tasks</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="5" height="14" rx="1.5"/><rect x="10" y="5" width="5" height="10" rx="1.5"/><rect x="17" y="5" width="4" height="7" rx="1.5"/></svg>Board</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M6 4h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M9 12h6M9 16h4"/></svg>Notes</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Calendar</span>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>Three controls, not five.</b> Search with a filter count on it, one status switch, one row of removable
+          filters. The second add bar is gone — the pinned one replaces the FAB, so nothing floats over a row.</li>
+        <li><b>Status and tag stop looking alike.</b> Open/Done is a switch (one of two); #thesis and due: are chips
+          you add and remove. Today they are the same pill with different meanings.</li>
+        <li><b>One meta line instead of three chips.</b> “1 Dec · daily · Daily notes”, with the due date in the warn
+          colour only when it is late. High priority is a flag next to the title, not a fourth chip.</li>
+        <li><b>The list never hides behind the bar.</b> The pinned add row sits above the tab bar and the list keeps
+          96 px of bottom padding — today the last row is cut by both.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ BOARD ============ -->
+  <section class="tab" id="board">
+    <div class="tabhead">
+      <h2>Board</h2>
+      <span class="why">Four control rows before a single card: two pill rows that look identical but do different
+        things, a lone sort select, then a column switch. 48 targets under 44 px.</span>
+    </div>
+    <div class="pair">
+      <figure class="now"><img src="tab-board-now.png" alt="Board today"><figcaption>now</figcaption></figure>
+      <div class="phone">
+        <div class="p-top"><span class="name">Atonacht</span>
+          <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></div>
+        <div class="p-body">
+          <div class="boardhead">
+            <span class="row grow" style="gap:6px"><span class="h1" style="font-size:26px">Atonacht</span>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg></span>
+          </div>
+          <div class="row" style="justify-content:space-between;padding-bottom:4px">
+            <p class="sub" style="margin:0">All tasks · priority, then due date</p>
+            <span class="ic" style="width:30px;height:30px"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></span>
+          </div>
+
+          <div class="cap" style="padding-top:12px">To do · 8</div>
+          <div class="cols" style="padding-bottom:10px">
+            <span class="coldot on"></span><span class="coldot"></span><span class="coldot"></span>
+            <span class="sub" style="margin:0 0 0 6px;font-size:11.5px">swipe · Doing 2 · Done 5</span>
+          </div>
+
+          <div class="stack">
+            <div class="bcard"><div class="handle"><i></i><i></i><i></i></div>
+              <div class="grow"><div class="title">Send invoice</div>
+                <div class="meta"><span class="chip warn">1 Dec</span><span>daily · Daily notes</span></div></div></div>
+            <div class="bcard"><div class="handle"><i></i><i></i><i></i></div>
+              <div class="grow"><div class="title">Draft methods section</div>
+                <div class="meta"><span class="chip">3 Dec</span><span>#thesis</span></div></div></div>
+            <div class="bcard"><div class="handle"><i></i><i></i><i></i></div>
+              <div class="grow"><div class="title">Book dentist</div>
+                <div class="meta"><span class="chip">1 Dec</span><span>Personal</span></div></div></div>
+            <div class="dash">＋ Add a card to To do</div>
+          </div>
+        </div>
+        <div class="tabbar">
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z"/></svg>Home</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M9 12.5l2 2 4.5-5"/><rect x="4" y="4" width="16" height="16" rx="4"/></svg>Tasks</span>
+          <span class="tb on"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="5" height="14" rx="1.5"/><rect x="10" y="5" width="5" height="10" rx="1.5"/><rect x="17" y="5" width="4" height="7" rx="1.5"/></svg>Board</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M6 4h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M9 12h6M9 16h4"/></svg>Notes</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Calendar</span>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>The board is a title, not a pill.</b> “Atonacht ▾” is a select you open; the filled pill next to it today
+          is a different thing that looks the same.</li>
+        <li><b>Columns are pages you swipe.</b> One column heading and three dots instead of a segmented bar — the
+          column you came from stays in reach, and the header stops repeating its own count twice.</li>
+        <li><b>New board, new column and sort move into ⋯.</b> Three actions that happen once a month were taking two
+          of the four rows above the cards.</li>
+        <li><b>A card is a title and one line.</b> Handle on the left for pen and mouse; on a phone, long-press opens
+          “Move to ›” instead of asking for a precise drag.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ NOTES ============ -->
+  <section class="tab" id="notes">
+    <div class="tabhead">
+      <h2>Notes</h2>
+      <span class="why">Folder chips run off the right edge with no sign that they scroll, and a date heading is set in
+        the same serif as a note title, so the group looks like a row.</span>
+    </div>
+    <div class="pair">
+      <figure class="now"><img src="tab-notes-now.png" alt="Notes today"><figcaption>now</figcaption></figure>
+      <div class="phone">
+        <div class="p-top"><span class="name">Atonacht</span>
+          <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></div>
+        <div class="p-body">
+          <div class="row">
+            <h1 class="h1 grow">Notes</h1>
+            <button class="btn sm">New note</button>
+          </div>
+          <p class="sub">5 notes in 4 folders</p>
+
+          <div class="row" style="margin-top:12px;gap:8px">
+            <button class="btn ghost sm" style="height:32px">All folders
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:6px"><path d="m6 9 6 6 6-6"/></svg></button>
+            <button class="btn ghost sm" style="height:32px">Modified
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:6px"><path d="m6 9 6 6 6-6"/></svg></button>
+          </div>
+
+          <div class="cap">Today</div>
+          <div class="nrow">
+            <div class="grow">
+              <div class="title">Wednesday, 2 December</div>
+              <div class="pv"># Plan · 2 open, 3 done</div>
+            </div>
+            <span class="when">now</span>
+          </div>
+
+          <div class="cap">Pinned</div>
+          <div class="nrow">
+            <svg class="pin" viewBox="0 0 24 24"><path d="M12 17v4M8 3h8l-1 6 3 3H6l3-3Z"/></svg>
+            <div class="grow">
+              <div class="title">Tide roguelike</div>
+              <div class="pv">Every wave flips the dungeon layout. Players read the tide table…</div>
+            </div>
+            <span class="when">2d</span>
+          </div>
+
+          <div class="cap">Wednesday, 2 December</div>
+          <div class="nrow">
+            <div class="grow">
+              <div class="title">Reading list</div>
+              <div class="pv">Local-first software, Ink &amp; Switch, CRDT survey…</div>
+            </div>
+            <span class="when">2h</span>
+          </div>
+          <div class="nrow">
+            <div class="grow">
+              <div class="title">Thesis outline</div>
+              <div class="pv">No text yet</div>
+            </div>
+            <span class="when">3d</span>
+          </div>
+          <div class="dash" style="margin-top:12px">＋ New note in Daily notes</div>
+        </div>
+        <div class="tabbar">
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z"/></svg>Home</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M9 12.5l2 2 4.5-5"/><rect x="4" y="4" width="16" height="16" rx="4"/></svg>Tasks</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="5" height="14" rx="1.5"/><rect x="10" y="5" width="5" height="10" rx="1.5"/><rect x="17" y="5" width="4" height="7" rx="1.5"/></svg>Board</span>
+          <span class="tb on"><svg viewBox="0 0 24 24"><path d="M6 4h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M9 12h6M9 16h4"/></svg>Notes</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Calendar</span>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>Folders become a select.</b> Four folders already fill the row and the fifth is cut with no fade — a
+          dropdown says “there are more” without a scroll gesture nobody sees.</li>
+        <li><b>Group headings stop looking like notes.</b> “Wednesday, 2 December” in caps is a heading; the same words
+          in serif is a row, which is what it reads as today.</li>
+        <li><b>Every row is two lines and one time.</b> Uniform height, a single-line preview, and the age on the
+          right — pinned notes get a pin glyph and sort to the top.</li>
+        <li><b>“New note in Daily notes” sits where the note will land.</b> The dashed row shows the folder it will be
+          created in, which the top-right button cannot.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ CALENDAR ============ -->
+  <section class="tab" id="calendar">
+    <div class="tabhead">
+      <h2>Calendar</h2>
+      <span class="why">Dots are unexplained (the legend is hidden on phones), a day does nothing but open a note, and
+        the agenda for a day with no tasks is a sentence where a list should be.</span>
+    </div>
+    <div class="pair">
+      <figure class="now"><img src="tab-calendar-now.png" alt="Calendar today"><figcaption>now</figcaption></figure>
+      <div class="phone">
+        <div class="p-top"><span class="name">Atonacht</span>
+          <span class="ic"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span></div>
+        <div class="p-body">
+          <div class="calhead">
+            <span class="m">December 2026</span>
+            <span class="arrows">
+              <button class="btn ghost sm" style="height:30px">Today</button>
+              <span class="ic" style="width:30px;height:30px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m14 6-6 6 6 6"/></svg></span>
+              <span class="ic" style="width:30px;height:30px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10 6 6 6-6 6"/></svg></span>
+            </span>
+          </div>
+          <div class="wk"><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span><span>S</span></div>
+          <div class="grid">
+            <div class="cell dim">30</div><div class="cell">1<span class="dot"></span></div><div class="cell today">2<span class="dot" style="background:var(--accT)"></span></div>
+            <div class="cell">3<span class="dot"></span></div><div class="cell">4<span class="ring"></span></div><div class="cell">5</div><div class="cell">6</div>
+            <div class="cell">7</div><div class="cell">8<span class="dot"></span></div><div class="cell">9</div><div class="cell">10</div>
+            <div class="cell">11<span class="ring"></span></div><div class="cell">12</div><div class="cell">13</div>
+            <div class="cell">14</div><div class="cell">15</div><div class="cell">16</div><div class="cell">17</div><div class="cell">18</div><div class="cell">19</div><div class="cell">20</div>
+            <div class="cell">21</div><div class="cell">22</div><div class="cell">23</div><div class="cell">24</div><div class="cell">25</div><div class="cell">26</div><div class="cell">27</div>
+            <div class="cell">28</div><div class="cell">29</div><div class="cell">30</div><div class="cell">31</div><div class="cell dim">1</div><div class="cell dim">2</div><div class="cell dim">3</div>
+          </div>
+          <div class="weekline">
+            <span class="dot"></span><span>3 due this week</span><span>·</span><span style="color:var(--warn)">1 overdue</span>
+          </div>
+          <div class="agenda"><span class="d">Wed, 2 Dec</span><span class="link">Open note ›</span></div>
+          <div class="trow" style="padding-top:8px">
+            <span class="box"></span><div class="grow"><div class="title">Send invoice</div>
+            <div class="meta"><span class="due">overdue</span>·<span>daily</span></div></div>
+          </div>
+          <div class="trow">
+            <span class="box done"></span><div class="grow"><div class="title" style="color:var(--muted);text-decoration:line-through">Weekly review</div>
+            <div class="meta"><span>done</span></div></div>
+          </div>
+          <div class="dash" style="margin-top:10px">＋ Add a task on 2 Dec</div>
+        </div>
+        <div class="tabbar">
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v8a1 1 0 0 1-1 1h-5v-6h-4v6H5a1 1 0 0 1-1-1Z"/></svg>Home</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M9 12.5l2 2 4.5-5"/><rect x="4" y="4" width="16" height="16" rx="4"/></svg>Tasks</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="5" height="14" rx="1.5"/><rect x="10" y="5" width="5" height="10" rx="1.5"/><rect x="17" y="5" width="4" height="7" rx="1.5"/></svg>Board</span>
+          <span class="tb"><svg viewBox="0 0 24 24"><path d="M6 4h9l4 4v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1Z"/><path d="M9 12h6M9 16h4"/></svg>Notes</span>
+          <span class="tb on"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Calendar</span>
+        </div>
+      </div>
+      <ul class="notes">
+        <li><b>Two dots, two meanings.</b> Filled is “tasks due”, hollow is “a note exists”. The legend is hidden on
+          phones today, so a dot explains nothing.</li>
+        <li><b>Today is a button again.</b> Filled circle for today, ring for the day you selected — and a “Today”
+          pill in the month header, so coming back from another month never means hunting for the 2nd.</li>
+        <li><b>The agenda is the list, not a sentence.</b> Tasks for the day, checkable, then “＋ Add a task on 2 Dec” —
+          writing a note stays one small link away.</li>
+        <li><b>One line of week context.</b> “3 due this week · 1 overdue” under the grid, tappable into Tasks with
+          that filter already on.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ============ SHARED ============ -->
+  <section class="tab" id="shared">
+    <div class="tabhead">
+      <h2>Four rules behind all five</h2>
+      <span class="why">These are the ones that make the rest look deliberate rather than patched.</span>
+    </div>
+    <div class="rules">
+      <div class="rule"><b>44 px, or it is not a button</b>
+        <span>Chips are 26 px tall today and act as buttons. 32 px of height plus 6 px of padding, always.</span>
+        <div class="demo"><span class="old">#thesis 26 px</span><span class="new">#thesis 32 px</span></div></div>
+      <div class="rule"><b>One accent per screen</b>
+        <span>Today, the selected day, the current column, the active tab and the primary button all use the same
+          accent — right now a pill, a dot and a FAB compete for it.</span>
+        <div class="demo"><span class="chip on">active</span><span class="chip hi">accent tint</span></div></div>
+      <div class="rule"><b>Caps for structure, serif for content</b>
+        <span>Group headings, section labels and counts in caps; Fraunces only for a note, a page or a card title.</span>
+        <div class="demo"><span class="cap" style="padding:0">This week</span><span class="new" style="font-family:Fraunces,serif;font-size:15px">Draft methods</span></div></div>
+      <div class="rule"><b>Nothing lives under the tab bar</b>
+        <span>96 px of bottom padding on every scroll area; the FAB and the bar stop owning the last row.</span>
+        <div class="demo"><span class="old">last row clipped</span><span class="new">last row cleared</span></div></div>
+    </div>
+    <p class="sub" style="margin-top:18px;max-width:70ch">All five are layout changes inside
+      <span class="mono" style="font-size:12px">src/ui</span> and <span class="mono" style="font-size:12px">src/styles.css</span>.
+      None of them needs a new dependency, a new route or a change to how a note is stored — the file stays the file.</p>
+  </section>
+
+</div>
+</body>
+</html>

@@ -25,9 +25,9 @@ describe("a conflict from GitHub sync", () => {
     const { default: App } = await import("../App");
     render(<App />);
     // the copy is not a note you have to notice yourself
-    expect(await screen.findByText(/1 sync conflict to review/)).toBeTruthy();
+    expect(await screen.findByText(/1 conflict/)).toBeTruthy();
 
-    fireEvent.click(screen.getByText(/1 sync conflict to review/));
+    fireEvent.click(screen.getByRole("button", { name: /Review/ }));
     expect(await screen.findByText(/edited here and on GitHub/)).toBeTruthy();
     // it names where the other version came from, and dates it
     expect(screen.getByText("From GitHub")).toBeTruthy();
@@ -55,7 +55,7 @@ describe("a conflict from GitHub sync", () => {
 
     const { default: App } = await import("../App");
     render(<App />);
-    fireEvent.click(await screen.findByText(/1 sync conflict to review/));
+    fireEvent.click(await screen.findByRole("button", { name: /Review/ }));
     fireEvent.click(await screen.findByRole("button", { name: "Keep both" }));
     await screen.findByText("No conflicts. Everything is in sync.");
 

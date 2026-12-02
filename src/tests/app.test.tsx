@@ -15,21 +15,21 @@ describe("Atonacht app (browser demo backend)", () => {
 
     // Home: today's note exists and the carry-over banner is offered
     await screen.findByText("Today’s note");
-    const banner = await screen.findByText(/unfinished tasks? from/);
-    expect(banner.textContent).toMatch(/2 unfinished tasks/);
+    const banner = await screen.findByText(/carried/);
+    expect(banner.textContent).toMatch(/2 carried/);
 
-    fireEvent.click(screen.getByRole("button", { name: "Carry over" }));
+    fireEvent.click(screen.getByRole("button", { name: "Carry" }));
     const card = screen.getByText("Today’s note").closest("section")!;
     await within(card).findByText("Send invoice");
     expect(within(card).getByText("Email supervisor #thesis")).toBeTruthy();
-    await waitFor(() => expect(screen.queryByText(/unfinished tasks? from/)).toBeNull());
+    await waitFor(() => expect(screen.queryByText(/carried/)).toBeNull());
 
     // Checking a task writes it back to the note and removes it from the open list
     fireEvent.click(within(card).getByLabelText("Complete: Send invoice"));
     await waitFor(() => expect(within(card).queryByText("Send invoice")).toBeNull());
 
     // The Syncthing conflict is surfaced and can be resolved with "Keep both"
-    fireEvent.click(await screen.findByText(/1 sync conflict to review/));
+    fireEvent.click(await screen.findByRole("button", { name: /Review/ }));
     await screen.findByText("From another device");
     expect(document.querySelectorAll(".dl.add").length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole("button", { name: "Keep both" }));
