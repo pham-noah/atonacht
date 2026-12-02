@@ -1,7 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 import { defaultKeymap, history, historyKeymap } from "@codemirror/commands";
 import { markdown } from "@codemirror/lang-markdown";
-import { Annotation, Compartment, EditorState } from "@codemirror/state";
+import { Annotation, Compartment, EditorState, Prec } from "@codemirror/state";
 import { EditorView, keymap } from "@codemirror/view";
 import { liveMarkdown } from "./live";
 
@@ -10,6 +10,13 @@ export interface LiveHandle {
   lineStart: (prefix: string) => void;
   /** Inserts text at the caret and leaves the caret after it — used when an attachment is added. */
   insert: (text: string) => void;
+  /** Replaces the line the caret is on — how a block picked from the `/` list gets written. */
+  replaceLine: (text: string, caret?: number) => void;
+  /** Puts the caret on a bare `/` line, so the block list opens: at the caret's line if it is empty, else below it. */
+  slashStart: () => void;
+  /** The text of the line the caret is on, and where the caret is on screen (for placing the block list). */
+  lineText: () => string;
+  caretRect: () => { top: number; left: number; bottom: number };
   focus: () => void;
 }
 interface Props {
@@ -18,9 +25,14 @@ interface Props {
   onToggle: (line: number) => void;
   onLink: (name: string) => void;
   onExternal: (url: string) => void;
+  /** The caret's line, on every change: `/query` while a block is being picked, otherwise null. */
+  onSlash?: (line: string) => void;
+  /** A key pressed while the block list is open; true means the list used it and the editor must not. */
+  onMenuKey?: (key: string) => boolean;
   live: boolean;
   spellcheck: boolean;
 }
+
 
 const External = Annotation.define<boolean>();
 
@@ -50,6 +62,16 @@ export const LiveEditor = forwardRef<LiveHandle, Props>(function LiveEditor(prop
         doc: cb.current.value,
         extensions: [
           history(),
+          // Highest precedence so an open block list can claim Enter and the arrows before the editor does: returning
+          // false from the handler lets the key fall through to the normal editing keys.
+          Prec.highest(
+            keymap.of(
+              ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape"].map((key) => ({
+                key,
+                run: () => cb.current.onMenuKey?.(key) === true,
+              })),
+            ),
+          ),
           keymap.of([...defaultKeymap, ...historyKeymap]),
           markdown(),
           EditorView.lineWrapping,
@@ -57,6 +79,8 @@ export const LiveEditor = forwardRef<LiveHandle, Props>(function LiveEditor(prop
           attrs.current.of(EditorView.contentAttributes.of({ spellcheck: String(cb.current.spellcheck), "aria-label": "Note text", "aria-multiline": "true" })),
           EditorView.updateListener.of((u) => {
             if (u.docChanged && !u.transactions.some((t) => t.annotation(External))) cb.current.onChange(u.state.doc.toString());
+            // The caret's line decides whether the block list is open, so it is checked on every move, not only on typing.
+            if ((u.docChanged || u.selectionSet) && cb.current.onSlash) cb.current.onSlash(u.state.doc.lineAt(u.state.selection.main.head).text);
           }),
         ],
       }),
@@ -94,6 +118,34 @@ export const LiveEditor = forwardRef<LiveHandle, Props>(function LiveEditor(prop
       const line = v.state.doc.lineAt(v.state.selection.main.head);
       v.dispatch({ changes: { from: line.from, insert: prefix }, selection: { anchor: v.state.selection.main.head + prefix.length } });
       v.focus();
+    },
+    replaceLine(text, caret) {
+      const v = view.current!;
+      const line = v.state.doc.lineAt(v.state.selection.main.head);
+      const at = line.from + (caret ?? text.length);
+      v.dispatch({ changes: { from: line.from, to: line.to, insert: text }, selection: { anchor: at } });
+      v.focus();
+    },
+    slashStart() {
+      const v = view.current!;
+      const line = v.state.doc.lineAt(v.state.selection.main.head);
+      // An empty line just gets the slash; a line with text keeps it and the list opens on the new line below.
+      if (line.text.trim() === "") {
+        const indent = line.text; // a line inside a list is indented, and the block belongs at that depth
+        v.dispatch({ changes: { from: line.from, to: line.to, insert: `${indent}/` }, selection: { anchor: line.from + indent.length + 1 } });
+      } else {
+        v.dispatch({ changes: { from: line.to, insert: "\n/" }, selection: { anchor: line.to + 2 } });
+      }
+      v.focus();
+    },
+    lineText() {
+      const v = view.current;
+      return v ? v.state.doc.lineAt(v.state.selection.main.head).text : "";
+    },
+    caretRect() {
+      const v = view.current;
+      const c = v?.coordsAtPos(v.state.selection.main.head);
+      return c ? { top: c.top, left: c.left, bottom: c.bottom } : { top: 0, left: 0, bottom: 0 };
     },
   }));
 

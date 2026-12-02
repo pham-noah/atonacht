@@ -46,6 +46,13 @@ rename/move, templates in `Templates/` (`{{title}}`, `{{date}}`, `{{long_date}}`
 every note that pointed at it (`[[old]]`, `[[old|alias]]` and `[[old#heading]]`), and one Undo puts the links and the
 file name back.
 
+**Writing a note** — type `/` on a blank line, or after a bullet, a number, a `>` quote or a task checkbox, and the editor
+lists the blocks with the Markdown they write shown beside the name: `## `, `- [ ] `, `| a | b |`, ```` ``` ````, `---`,
+`[[ ]]`. Arrows move, Enter or a tap writes it into the line — and since what it writes is the syntax itself, the menu
+teaches the format the file is already in. Pasting a table, a list, a quote or a heading from a browser or another app
+converts it to Markdown, keeping a table's column alignment and a list's nesting; a pasted sentence, or a screenshot, is
+left to the normal paste (pictures still go to `Attachments/`).
+
 **Attachments** — paste a picture into a note, or use the paperclip: the bytes go into `Attachments/` and a link is
 written at the cursor. A photo whose long edge is over 2000 px (a 12 MP phone photo is 4032 px wide) is redrawn at
 2000 px, JPEG/WebP quality 0.85, before it is written, while PNG, GIF, SVG and AVIF are stored exactly as they arrived,
@@ -91,10 +98,17 @@ conflict stay on the device that made them instead of being pushed to the others
 screen, with the old text and a Restore button.
 
 **History without a repository** — every save keeps the text it replaced, the last five versions per note, in the app's
-own storage (IndexedDB; notes over 200 kB are skipped). The clock in the editor lists them under *On this device*, with
-the same preview and Restore, so a bad edit, an outside editor or Android's truncate-then-write save can be undone with
+own storage (IndexedDB; notes over 200 kB are skipped). The clock in the editor lists them under *On this device*; a
+version opens as the lines that changed, everything untouched folded into one row, with **Whole text** for the note as
+it was. Restore puts it back, so a bad edit, an outside editor or Android's truncate-then-write save can be undone with
 nothing configured. Restoring keeps the text it replaces as a version too, so a restore is undoable; Settings →
 Files & backup has a *Clear local version history* row. These versions are per device and never synced.
+
+**Obsidian** — a vault is already a notes folder: the same `.md` files and folders, the same `[[links]]`, front matter
+Atonacht does not use is left exactly as it is, and boards in `Boards/` share the Kanban format both apps read. A
+`.obsidian/` folder starts with a dot, so it is ignored the way `.trash` is. What Atonacht adds is plain text inside the
+line (`@due(…)`, `!high`, `@status(…)`), so Obsidian shows it as written instead of choking on it — and it is what makes
+the line a task here.
 
 **Reminders** — due-date reminders at a time you choose, plus a daily-plan and weekly-review nudge. A task can name its
 own time with `@at(18:30)`, and quiet hours (22:00–07:00 by default) move anything that would land inside them to the
@@ -135,14 +149,14 @@ starting with `.` (`.trash`, `.stfolder`, `.stversions`) are ignored.
 
 ```bash
 npm install
-npm test                  # 287 unit and UI tests
+npm test                  # 318 unit and UI tests
 npm run dev               # browser demo with sample notes: no real files, no notifications
 npm run tauri dev         # desktop app
 npm run tauri build       # desktop installers
 ```
 
 Desktop needs Rust 1.77 or newer (Tauri 2's floor) and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
-`npm test` runs the 287 tests, `npm run build` type-checks before it bundles; `cargo test` runs 16 tests against the
+`npm test` runs the 318 tests, `npm run build` type-checks before it bundles; `cargo test` runs 16 tests against the
 desktop file layer. CI runs all three; pushing a tag builds installers for Windows, macOS and Linux and signs one APK
 per ABI.
 
@@ -160,8 +174,8 @@ text to "Add to Atonacht". The widget list refreshes whenever the app is open.
 
 Measured from the production build and the test runner, not on a phone:
 
-- 92 kB of compressed JavaScript on first load (the entry chunk: 282 kB raw) plus 9 kB of CSS. Home, All tasks and
-  Notes are in it; the editor (178 kB compressed), settings, board, calendar, library, palette, trash, weekly review,
+- 95 kB of compressed JavaScript on first load (the entry chunk: 289 kB raw) plus 9 kB of CSS. Home, All tasks and
+  Notes are in it; the editor (182 kB compressed), settings, board, calendar, library, palette, trash, weekly review,
   conflicts and the ZIP backup load on first use.
 - Saving a note re-parses only the note that changed, so typing in a 5,000-note folder never re-reads the folder.
 - The preview renders a 14,000-line note in about 75 ms and is memoised, so typing does not re-render it; the live

@@ -92,6 +92,10 @@ describe("a save keeps the text it replaced", () => {
     await screen.findByText("On this device");
     const row = (await screen.findByText(/bytes$/)).closest("button") as HTMLElement;
     fireEvent.click(row);
+    // a version opens as what changed: the line that was replaced is drawn as removed
+    expect(await screen.findByText(/Take a shower/, { selector: ".diff .dl.del .grow" })).toBeTruthy();
+    // and the whole text is one tap away
+    fireEvent.click(screen.getByRole("button", { name: "Whole text" }));
     expect(await screen.findByText(/Take a shower/, { selector: "pre" })).toBeTruthy();
 
     fireEvent.click(screen.getByRole("button", { name: "Restore this version" }));

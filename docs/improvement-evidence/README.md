@@ -1,5 +1,33 @@
 # Evidence for the items in `ATONACHT_IMPROVEMENT_SPEC.md`
 
+Pictures of the app running against the demo file layer under `npx vite`, newest pass first; each row names what the
+picture proves.
+
+## Ninth pass (2026-12-02) — the block menu, a pasted table, and a version as a diff
+
+Phone width 390×844, demo file layer, `npx vite`, headless Chromium — the same setup as every pass before it. See §12
+of the spec.
+
+| File | What it proves |
+|------|----------------|
+| `ninth-pass/01-slash-menu.png` | `/` on a blank line opens the block list at the caret: nine rows, each with the Markdown it writes (`## `, `- [ ] `, `- `, `1. `, `> `, `| a | b |`, ```` ``` ````, `---`, `[[ ]]`), and a `/` button in the toolbar that does the same. |
+| `ninth-pass/02-block-written.png` | Choosing **Table** wrote the three literal lines into the note (`| Column | Column |` / `| --- | --- |` / `|  |  |`), and above them the table that was **pasted** from the clipboard: `| Qty | Item |` / `| --: | --- |` / `| 2 | Milk |` / `| 1 | Bread |` — the right-aligned header kept its alignment. |
+| `ninth-pass/03-history-diff.png` | A local version opened from History as what changed: added lines marked `+`, untouched stretches folded into `12 lines unchanged`, with **Whole text** and **Restore this version** under it. |
+
+DOM assertions from the same run (not visible in a still):
+
+- `document.querySelectorAll('.slashrow').length` → **9** with a bare `/`; `ArrowDown` twice then `Enter` wrote `- `
+  (the third row) into the line, replacing the `/`.
+- The paste was a real clipboard write (`navigator.clipboard.write` with a `text/html` clipboard item, then Ctrl+V on the
+  focused editor), not a synthesised event: the editor's text afterwards held the pipe table above and **not** the
+  tab-separated `text/plain` that accompanied it.
+- The diff for the chosen version: `{rows: 8, gaps: 1, add: 3, del: 0}` — three added lines and one folded stretch.
+  A version older than an edit also renders `del` rows (`- /`, `- /` in the picture's lower half).
+- Inside a bullet, `/` opens the menu too (fixed in this pass): `- /task` + Enter wrote `- [ ] `, with the list marker
+  replaced rather than nested inside a second bullet.
+
+## Earlier passes
+
 Captured 2026-11-14 on `master` (after `bb734c7`, `66d795d`, `5839f45`, and for the last four rows the F/H/I pass) by
 driving the real app in headless Chromium at **390×844, 2× DPR** against `npx vite` with the demo file layer, so each
 picture is the app running, not a mock. Screenshots are full-viewport.

@@ -16,6 +16,9 @@ import { noteTitle } from "../lib/markdown";
 import { BackBar, Icon, RenameNoteDialog } from "./common";
 import { useMenu } from "./ContextMenu";
 import { LiveEditor, LiveHandle } from "./LiveEditor";
+import { SlashMenu } from "./SlashMenu";
+import { BlockTemplate, SlashHit, blockWrite, filterBlocks, slashQuery } from "../lib/slash";
+import { hasRichStructure, htmlToMarkdown } from "../lib/paste";
 
 const FONTS = { sans: "Inter, system-ui, sans-serif", serif: "Fraunces, Georgia, serif", mono: "ui-monospace, SFMono-Regular, Menlo, monospace" };
 
@@ -56,6 +59,39 @@ export function Editor({ path }: { path: string }) {
     setState("saving");
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 600);
+  };
+
+  // The block list. The caret's line decides whether it is open, and while it is, Enter and the arrows belong to it —
+  // the editor asks here first and only does the normal thing when this says no.
+  const [slash, setSlash] = useState<(SlashHit & { active: number }) | null>(null);
+  const slashLine = (line: string) => {
+    const hit = slashQuery(line);
+    // Typing more letters must not move the highlight back to the top, so an unchanged query keeps its row.
+    setSlash((s) => (hit ? (s && s.query === hit.query && s.indent === hit.indent ? s : { ...hit, active: 0 }) : null));
+  };
+  const pickBlock = (b: BlockTemplate) => {
+    const { text: line, caret } = blockWrite(b, slash?.indent ?? "");
+    setSlash(null);
+    area.current?.replaceLine(line, caret);
+  };
+  const menuKey = (key: string): boolean => {
+    if (!slash) return false;
+    if (key === "Escape") {
+      setSlash(null);
+      return true;
+    }
+    const items = filterBlocks(slash.query);
+    if (!items.length) return false;
+    if (key === "ArrowDown" || key === "ArrowUp") {
+      const step = key === "ArrowDown" ? 1 : -1;
+      setSlash({ ...slash, active: (slash.active + step + items.length) % items.length });
+      return true;
+    }
+    if (key === "Enter" || key === "Tab") {
+      pickBlock(items[Math.min(slash.active, items.length - 1)]);
+      return true;
+    }
+    return false;
   };
 
   // Take in changes that arrive from sync, but never overwrite what is being typed.
@@ -227,16 +263,27 @@ export function Editor({ path }: { path: string }) {
       {mode === "edit" ? (
         <div
           className="page"
-          onPaste={(e) => {
+          // Capture, so a pasted table or list is converted before the editor's own paste runs. Files win: a screenshot
+          // still goes to Attachments/. A copied sentence is left to the editor, which already does that right.
+          onPasteCapture={(e) => {
             const files = Array.from(e.clipboardData.files ?? []);
             if (files.length) {
               e.preventDefault();
+              e.stopPropagation();
               void addAttachment(files);
+              return;
             }
+            const html = e.clipboardData.getData("text/html");
+            if (!hasRichStructure(html)) return;
+            const md = htmlToMarkdown(html);
+            if (!md.trim()) return;
+            e.preventDefault();
+            e.stopPropagation();
+            area.current?.insert(md);
           }}
           style={{ ["--ed-font" as string]: FONTS[prefs.editorFont], ["--ed-size" as string]: `${prefs.editorSize}px`, ["--ed-lh" as string]: prefs.lineHeight }}>
-          <LiveEditor ref={area} value={text} onChange={change} onToggle={toggleLine} onLink={openLink} onExternal={openUrl} live={prefs.livePreview} spellcheck={prefs.spellcheck} />
-          {text.trim() === "" && <p className="muted small emptyhint">Start writing. Markdown works here: <span className="mono">#</span> for a heading, <span className="mono">- [ ]</span> for a task, <span className="mono">@due(2026-11-05)</span> for a date.</p>}
+          <LiveEditor ref={area} value={text} onChange={change} onToggle={toggleLine} onLink={openLink} onExternal={openUrl} onSlash={slashLine} onMenuKey={menuKey} live={prefs.livePreview} spellcheck={prefs.spellcheck} />
+          {text.trim() === "" && <p className="muted small emptyhint">Start writing. Markdown works here: <span className="mono">#</span> for a heading, <span className="mono">- [ ]</span> for a task, <span className="mono">/</span> for every block there is.</p>}
         </div>
       ) : (
         <div className="page preview" onClick={onPreviewClick} onDoubleClick={onPreviewDouble}>
@@ -251,6 +298,7 @@ export function Editor({ path }: { path: string }) {
       )}
       {mode === "edit" && (
         <div className="toolbar" role="toolbar" aria-label="Formatting">
+          <button onClick={() => area.current?.slashStart()} aria-label="Insert a block"><span className="mono">/</span></button>
           <button onClick={() => area.current?.wrap("**", "**")} aria-label="Bold"><b>B</b></button>
           <button onClick={() => area.current?.lineStart("- [ ] ")} aria-label="Checkbox"><Icon name="tasks" size={18} /></button>
           <button onClick={() => area.current?.wrap(` @due(${addDays(today(), 1)})`)} aria-label="Due tomorrow"><Icon name="calendar" size={18} /></button>
@@ -258,6 +306,15 @@ export function Editor({ path }: { path: string }) {
           <button onClick={() => area.current?.wrap("[[", "]]")} aria-label="Link note"><Icon name="link" size={18} /></button>
           <button onClick={() => filePick.current?.click()} aria-label="Attach a picture">📎</button>
         </div>
+      )}
+      {mode === "edit" && slash && (
+        <SlashMenu
+          items={filterBlocks(slash.query)}
+          active={slash.active}
+          at={area.current?.caretRect() ?? null}
+          onPick={pickBlock}
+          onHover={(i) => setSlash((s) => (s ? { ...s, active: i } : s))}
+        />
       )}
       <Links path={path} notes={notes} onOpen={(to) => flush().then(() => go({ name: "editor", path: to }))} />
       {renaming && <RenameNoteDialog path={path} onClose={() => setRenaming(false)} onDone={(to) => flush().then(() => replace({ name: "editor", path: to }))} />}

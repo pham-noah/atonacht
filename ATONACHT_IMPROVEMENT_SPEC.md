@@ -509,3 +509,38 @@ remain stay in order, so editing one line still edits that line) and the palette
 
 Not changed, after looking: Trash's empty state, Weekly review's three steps, Settings' grouping, and the light
 theme's contrast (the inactive segment reads 7.9:1, its count 5.5:1).
+
+## 12. The ninth pass (2026-12-02): five things read off AFFiNE
+
+AFFiNE v0.27.4 was read for comparison — 81.7k stars, **25.5 MB** of TypeScript against Atonacht's **0.68 MB**, a
+**170.6 MB** Windows installer against **3.2 MB**, MIT for the editor and an Enterprise licence for the backend. Most of
+what makes it big is out of scope here and stays out, because a note in this app is a file: the edgeless canvas, the
+typed databases, the live cursors and the server all move the note body somewhere a `.md` file cannot follow. Five
+things it does well that a file-based app can still have were taken:
+
+| # | Lesson | Now |
+|---|--------|-----|
+| 1 | **A block menu at the caret** — `/` lists what you can insert instead of asking you to remember the syntax | `src/lib/slash.ts` (the nine blocks, the line-as-request rule), `src/ui/SlashMenu.tsx` (clamped to the viewport, opens above when there is no room below), wired into `Editor.tsx` and `LiveEditor.tsx` through a `Prec.highest` keymap so arrows/Enter/Esc reach it before the editor's own bindings |
+| 2 | **Paste adapters** — copied structure arrives as structure | `src/lib/paste.ts`: headings, lists (nested), quotes, fences with their language, emphasis, links, and pipe tables keeping `:--`/`--:` alignment. It runs only when the clipboard has structure a plain paste would lose, and never over a file, so a screenshot still goes to `Attachments/` |
+| 3 | **Weight as a feature** — say the numbers | README now carries the current build's numbers (95 kB gzip first load, 182 kB for the editor chunk) beside the command that produces them |
+| 4 | **Own the conversion path** — an Obsidian vault opens as it is | README's *Obsidian* paragraph states exactly what carries over (`.md`, folders, `[[links]]`, `Kanban-plugin` boards, `.obsidian/` ignored like `.trash`) and what does not (the `@due`/`!high`/`@status` tags are plain text there) |
+| 5 | **Scrubable history** — a version is what changed, not a wall of text | `diffLines` and the new `diffHunks` (2-3 lines of context, every unchanged stretch folded into one row) drive `History.tsx`: a version opens as a diff against the note as it is now, **Whole text** switches to the note as it was, and *Restore this version* is unchanged |
+
+The menu writes the syntax it shows — `## `, `- [ ] `, `| a | b |`, ```` ``` ````, `---`, `[[ ]]` — so the note in the
+file is exactly what the note looks like; there is no block model to fall out of sync with the Markdown.
+
+**A bug the browser found, not the tests.** Typing `/` inside a bullet did nothing at first, because the request rule
+allowed only leading whitespace in front of the slash. A note is written inside lists more often than on blank lines, so
+the rule now ignores a list, quote or task marker in front of the slash (keeping only the indentation, which is what the
+block it writes keeps too): `- /task` becomes `- [ ] `, `  - /` becomes `  ## `. Pinned in `blocks.test.ts`.
+
+Gate on the final tree:
+
+```
+npx tsc -p tsconfig.json --noEmit   → clean
+npx vitest run                      → 51 files, 318 tests, all passing
+npm run build                       → clean (index 288.64 kB / 94.88 kB gzip; Editor 519.32 kB / 181.57 kB)
+```
+
+Nothing was version-bumped, tagged or released. Evidence: `docs/improvement-evidence/ninth-pass/`.
+

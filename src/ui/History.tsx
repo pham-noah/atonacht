@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { githubFetcher } from "../lib/githubFetch";
 import { parseRepo } from "../lib/github";
 import { Commit, noteAtCommit, noteHistory as repoHistory } from "../lib/githubSync";
 import { NoteVersion, noteHistory } from "../lib/noteHistory";
+import { diffHunks, diffLines } from "../lib/diff";
 import { usePrefs } from "../prefs";
 import { useStore } from "../store";
 import { BackBar, PageHead } from "./common";
@@ -28,14 +29,20 @@ const weight = (text: string) => {
  */
 export function History({ path }: { path: string }) {
   const { prefs } = usePrefs();
-  const { save, root } = useStore();
+  const { save, root, all: notes } = useStore();
   const repo = parseRepo(prefs.githubRepo);
   const github = !!repo && !!prefs.githubToken;
   const [local, setLocal] = useState<NoteVersion[] | null>(null);
   const [commits, setCommits] = useState<Commit[] | null>(null);
   const [error, setError] = useState("");
   const [open, setOpen] = useState<{ title: string; text: string } | null>(null);
+  const [whole, setWhole] = useState(false);
   const [busy, setBusy] = useState(false);
+  // "What did this look like" is answered by what changed, so the version opens as a diff against the note as it is
+  // now. The unchanged stretches fold into one row each, which is what keeps a 2,000-line note's history readable.
+  const current = notes[path] ?? "";
+  const rows = useMemo(() => (open ? diffHunks(diffLines(open.text, current), 3) : []), [open, current]);
+  useEffect(() => setWhole(false), [open]); // a version always opens showing what changed
 
   const readLocal = useCallback(async () => {
     setLocal(await noteHistory.list(root, path).catch((): NoteVersion[] => []));
@@ -94,10 +101,28 @@ export function History({ path }: { path: string }) {
         <>
           <div className="cap">{open.title}</div>
           <section className="card">
-            <pre className="mono small histtext">{open.text}</pre>
+            {whole ? (
+              <pre className="mono small histtext">{open.text}</pre>
+            ) : rows.every((r) => r.type === "gap") ? (
+              <p className="muted small">Nothing here differs from the note as it is now.</p>
+            ) : (
+              <div className="diff mono small">
+                {rows.map((r, i) =>
+                  r.type === "gap" ? (
+                    <div key={`g${i}`} className="dl gap">{r.count} {r.count === 1 ? "line" : "lines"} unchanged</div>
+                  ) : (
+                    <div key={`l${i}`} className={`dl ${r.type}`}>
+                      <span className="sign">{r.type === "add" ? "+" : r.type === "del" ? "−" : " "}</span>
+                      <span className="grow">{r.text || "\u00a0"}</span>
+                    </div>
+                  ),
+                )}
+              </div>
+            )}
           </section>
           <div className="btnrow start">
             <button className="btn" disabled={busy} onClick={() => restore(open.text)}>Restore this version</button>
+            <button className="pill" onClick={() => setWhole(!whole)}>{whole ? "Only what changed" : "Whole text"}</button>
             <button className="pill" onClick={() => setOpen(null)}>Close</button>
           </div>
           <p className="muted small">Restoring writes this text into the note, so it becomes the newest version again.</p>
