@@ -573,3 +573,55 @@ npm run build                       → clean (index 289.63 kB / 95.28 kB gzip; 
 ```
 
 Nothing was version-bumped, tagged or released. Evidence: `docs/improvement-evidence/tenth-pass/`.
+
+## 14. What unslop found, and what was actually wrong
+
+unslop (the slop scanner, built from source) reads the tree for two things this app can act on: components that make too
+many decisions, and code that is copied. First run on the tenth-pass tree:
+
+```
+10 issues — 1 complexity-budget, 9 near-clone — slop score 23/100
+  src/App.tsx:140-286  Shell  decisions=25  nesting=5  lines=147
+```
+
+Both halves were dealt with, and the score is real rather than asserted: the scanner is re-run on the final tree.
+
+**The shell was doing five unrelated jobs.** Each is now a named hook, so the component reads as a list of what the app
+does rather than a wall of effects:
+
+| Hook | What it owns |
+|---|---|
+| `useCaptureBridge` | the tray icon / Ctrl+Alt+N event and `atonacht://capture` deep links |
+| `usePaletteShortcut` | Ctrl/Cmd + K |
+| `useTabSlide` | which way the new tab slides in |
+| `useTrashSweep` | emptying the trash at start and every six hours |
+| `useLaunchToday` | opening today's note on launch, once |
+
+`Shell` is 76 lines of layout now (was 147 of decisions), `src/App.tsx` 291 (was 316), and the complexity finding is gone.
+
+**Two of the nine clones were real:**
+
+- `Fetcher` was declared twice, in `github.ts` and `syncthing.ts`, with the same fetch signature; and the same
+  `window.fetch.bind(window)` expression was written out in both `githubFetch.ts` and `syncthingFetch.ts`. Now one
+  `src/lib/fetcher.ts` holds the type and `browserFetcher()`, and both modules re-export the type so nothing else moved.
+- The path-traversal test (`s === ".." || s === ""`) existed in `backup.ts` and in `safFs.ts`. That is a security rule in
+  two places, free to drift apart, so it is now `hasBadSegment()` in `src/lib/paths.ts` with a unit test — the trash is a
+  hidden folder and stays allowed, because a backup is supposed to keep it.
+
+**The other seven are shape, not duplication.** They are `export interface` blocks that share TypeScript's syntax and
+nothing else:
+
+| Reported pair | What is actually at those lines |
+|---|---|
+| `slash.ts:9-20` ↔ `syncthing.ts:2-11` | two unrelated `export interface` declarations |
+| `kanban.ts:3-7` ↔ `palette.ts:1-6` | two unrelated `export interface` declarations |
+| `syncthing.ts:2-11` ↔ `update.ts:29-37` | two unrelated `export interface` declarations |
+| `natural.ts:3-9` ↔ `slash.ts:9-20` | two unrelated `export interface` declarations |
+| `natural.ts:3-9` ↔ `ContextMenu.tsx:4-11` | two unrelated `export interface` declarations |
+| `backlinks.ts:7-14` ↔ `attachments.ts:32-39` | two "collect the unique matches" loops, different regex and filter; the shared part is four lines |
+| `dates.ts:16` ↔ `paste.ts:12` | two literal arrays that happen to have the same length |
+
+Final run: **7 issues, all near-clone, slop score 18/100**. Nothing there is worth an abstraction: merging unrelated
+interfaces or two regex loops would make the code worse to read, which is the failure mode the scanner is meant to catch.
+
+Gate on the final tree: `tsc` clean, **51 files / 319 tests**, `npm run build` clean (`index` 289.80 kB / 95.30 kB gzip).

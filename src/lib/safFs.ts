@@ -1,5 +1,6 @@
 import * as A from "tauri-plugin-android-fs-api";
 import type { Entry, NotesFs } from "./fs";
+import { hasBadSegment } from "./paths";
 import { stampPath, unstampPath } from "./trash";
 
 /**
@@ -99,7 +100,7 @@ async function withUri<T>(root: string, path: string, op: (u: A.FsUri) => Promis
 }
 
 const safePath = (p: string) => {
-  if (p.split("/").some((s) => s === ".." || s === "") || p.startsWith("/")) throw new Error(`Path not allowed: ${p}`);
+  if (hasBadSegment(p) || p.startsWith("/")) throw new Error(`Path not allowed: ${p}`);
   return p;
 };
 

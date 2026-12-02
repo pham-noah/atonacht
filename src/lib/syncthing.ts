@@ -10,7 +10,8 @@ export interface SyncFolder {
   needBytes: number;
 }
 export interface SyncStatus { devices: SyncDevice[]; folders: SyncFolder[] }
-export type Fetcher = (url: string, init?: { headers?: Record<string, string> }) => Promise<{ ok: boolean; status: number; json(): Promise<any> }>; // eslint-disable-line @typescript-eslint/no-explicit-any
+import type { Fetcher } from "./fetcher";
+export type { Fetcher };
 
 /** Reads Syncthing's local REST API (the same one its web page uses). Needs the API key from its settings. */
 export async function fetchSyncStatus(baseUrl: string, apiKey: string, fetcher: Fetcher): Promise<SyncStatus> {

@@ -1,5 +1,5 @@
 import { isTauri } from "./backend";
-import { Fetcher } from "./syncthing";
+import { browserFetcher, Fetcher } from "./fetcher";
 
 /**
  * How the app reaches Syncthing.
@@ -10,7 +10,7 @@ import { Fetcher } from "./syncthing";
  * no Rust, so `fetch` is used and the demo cannot reach Syncthing at all.
  */
 export async function syncthingFetcher(): Promise<Fetcher> {
-  if (!isTauri()) return window.fetch.bind(window) as unknown as Fetcher;
+  if (!isTauri()) return browserFetcher();
   const { invoke } = await import("@tauri-apps/api/core");
   return async (url, init) => {
     const key = init?.headers?.["X-API-Key"] ?? "";

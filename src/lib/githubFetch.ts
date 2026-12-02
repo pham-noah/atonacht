@@ -1,5 +1,5 @@
 import { isTauri } from "./backend";
-import { Fetcher } from "./github";
+import { browserFetcher, Fetcher } from "./fetcher";
 
 /**
  * How the app reaches api.github.com.
@@ -9,7 +9,7 @@ import { Fetcher } from "./github";
  * in Rust, because it is a loopback address with a self-signed certificate.
  */
 export async function githubFetcher(): Promise<Fetcher> {
-  if (!isTauri()) return window.fetch.bind(window) as unknown as Fetcher;
+  if (!isTauri()) return browserFetcher();
   const { fetch } = await import("@tauri-apps/plugin-http");
   return fetch as unknown as Fetcher;
 }

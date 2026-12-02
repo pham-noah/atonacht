@@ -1,11 +1,12 @@
 import { strFromU8, strToU8, unzipSync, zipSync } from "fflate";
 import { fmt } from "./dates";
+import { hasBadSegment } from "./paths";
 
 export const backupName = (d: Date = new Date()) => `atonacht-backup-${fmt(d)}.zip`;
 const SETTINGS = ".atonacht/settings.json";
 
 /** A path a backup may carry: no "..", no empty segment, nothing hidden except the trash folder. */
-const carryable = (p: string) => !p.split("/").some((s) => s === ".." || s === "" || (s.startsWith(".") && s !== ".trash"));
+const carryable = (p: string) => !hasBadSegment(p) && !p.split("/").some((s) => s.startsWith(".") && s !== ".trash");
 
 /**
  * Every note (including templates and conflict copies), the pictures and files they link, and your settings, as a plain

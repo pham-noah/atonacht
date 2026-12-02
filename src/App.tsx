@@ -19,8 +19,12 @@ import { useTabSwipe } from "./useTabSwipe";
 import { useDrawer } from "./useDrawer";
 import { useAndroidBack } from "./useAndroidBack";
 import { today } from "./lib/dates";
-import { isTauri } from "./lib/backend";
 import { fs } from "./lib/backend";
+import { useCaptureBridge } from "./useCaptureBridge";
+import { useLaunchToday } from "./useLaunchToday";
+import { usePaletteShortcut } from "./usePaletteShortcut";
+import { useTabSlide } from "./useTabSlide";
+import { useTrashSweep } from "./useTrashSweep";
 import { NavProvider, Route, useNav } from "./nav";
 import { ACCENTS, PrefsProvider, usePrefs } from "./prefs";
 import { StoreProvider, useStore } from "./store";
@@ -158,92 +162,22 @@ function Shell() {
       await b.authenticate("Unlock Atonacht", { allowDeviceCredential: true });
     },
   });
-
-  // Ctrl/Cmd + K opens the command palette.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
-        e.preventDefault();
-        setPalette((p) => !p);
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  usePaletteShortcut(() => setPalette((p) => !p));
   const { ready, openDaily, cleanTrash, tasks } = useStore();
   useAndroidBridge({ enabled: ready && isAndroidApp(), tasks, blockScreenshots: prefs.blockScreenshots, hideInRecents: prefs.hideInRecents, invoke });
-  const launched = useRef(false);
   useReminders();
-
-  // Open today's note straight away if Settings says so.
-  useEffect(() => {
-    if (ready && !launched.current) {
-      launched.current = true;
-      if (prefs.openTodayOnLaunch) openDaily(today()).then((p) => go({ name: "editor", path: p }));
-    }
-  }, [ready]); // eslint-disable-line react-hooks/exhaustive-deps
-
+  useLaunchToday(ready && prefs.openTodayOnLaunch, () => { openDaily(today()).then((p) => go({ name: "editor", path: p })); });
   // Fetch the editor and settings in the background so the first tap on a note is instant.
   useEffect(() => (ready ? preloadWhenIdle([() => import("./ui/Editor"), () => import("./ui/Settings")]) : undefined), [ready]);
-
-  // Empty the trash of notes older than the chosen time, once at start and then every few hours.
-  useEffect(() => {
-    if (!ready || prefs.trashDays <= 0) return;
-    const run = () => void cleanTrash(prefs.trashDays).catch(() => {});
-    run();
-    const t = setInterval(run, 6 * 36e5);
-    return () => clearInterval(t);
-  }, [ready, prefs.trashDays]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Ctrl+Alt+N and the tray icon ask for the capture sheet from the Rust side.
-  useEffect(() => {
-    if (!isTauri()) return;
-    let off: (() => void) | undefined;
-    import("@tauri-apps/api/event")
-      .then(({ listen }) => listen("quick-capture", () => setCapture("")))
-      .then((u) => (off = u))
-      .catch(() => {});
-    return () => off?.();
-  }, []);
-
-  // atonacht://capture?text=... comes from the Android widget and the share sheet.
-  useEffect(() => {
-    if (!isTauri()) return;
-    let off: (() => void) | undefined;
-    import("@tauri-apps/plugin-deep-link").then(async (d) => {
-      const open = (urls: string[] | null) => {
-        for (const u of urls ?? []) {
-          try {
-            const url = new URL(u);
-            if (url.host === "capture") setCapture(url.searchParams.get("text") ?? "");
-            else if (url.host === "tasks") go({ name: "tasks" });
-            else if (url.host === "home") go({ name: "home" });
-          } catch { /* not a URL we understand */ }
-        }
-      };
-      open(await d.getCurrent());
-      off = await d.onOpenUrl(open);
-    }).catch(() => {});
-    return () => off?.();
-  }, []);
+  useTrashSweep(ready, prefs.trashDays, cleanTrash);
+  useCaptureBridge(setCapture, (name: "tasks" | "home") => go({ name }));
   const full = FULLSCREEN.includes(route.name);
   const [dark, light] = ACCENTS[prefs.accent] ?? ACCENTS.blue;
 
   // Swipe between tabs on a phone, and slide the new screen in from the side the tab sits on.
   const tabIds = prefs.tabs.filter((id) => TAB_LABELS[id]);
   const swipe = useTabSwipe({ enabled: !wide && !full, tabs: tabIds, current: route.name, goTab: (id) => go({ name: id as "home" | "tasks" | "board" | "notes" | "calendar" }) });
-  const [slide, setSlide] = useState<"l" | "r" | null>(null);
-  const lastTab = useRef(tabIds.indexOf(route.name));
-  useEffect(() => {
-    const i = tabIds.indexOf(route.name);
-    if (i >= 0 && lastTab.current >= 0 && i !== lastTab.current) {
-      setSlide(i > lastTab.current ? "r" : "l");
-      const t = setTimeout(() => setSlide(null), 220);
-      lastTab.current = i;
-      return () => clearTimeout(t);
-    }
-    lastTab.current = i;
-  }, [route.name, tabIds.join("|")]); // eslint-disable-line react-hooks/exhaustive-deps
+  const slide = useTabSlide(route.name, tabIds);
 
   if (!booted && !error) {
     return (

@@ -11,10 +11,8 @@ export interface Repo {
   repo: string;
 }
 
-export type Fetcher = (
-  url: string,
-  init?: { method?: string; headers?: Record<string, string>; body?: string },
-) => Promise<{ ok: boolean; status: number; json(): Promise<any> }>; // eslint-disable-line @typescript-eslint/no-explicit-any
+import type { Fetcher } from "./fetcher";
+export type { Fetcher };
 
 const API = "https://api.github.com";
 

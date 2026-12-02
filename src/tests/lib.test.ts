@@ -5,6 +5,7 @@ import { addTask, editTask, groupTasks, parseTasks, toggleTask } from "../lib/ta
 import { applyCarryOver, dailyPath, dailyTemplate, findCarryOver } from "../lib/daily";
 import { conflictCopyPath, freeCopyPath, isConflictPath, parseConflict } from "../lib/conflicts";
 import { diffLines } from "../lib/diff";
+import { hasBadSegment } from "../lib/paths";
 import { matchSnippet, noteTitle, renderBlocks, renderMarkdown, snippet, snippetIsQuote } from "../lib/markdown";
 import { createMemFs } from "../lib/memFs";
 
@@ -559,5 +560,15 @@ describe("an Enter that arrives mid-conversion", () => {
     expect(composing({ nativeEvent: { isComposing: true }, keyCode: 13 } as never)).toBe(true);
     expect(composing({ nativeEvent: { isComposing: false }, keyCode: 229 } as never)).toBe(true); // Safari clears the flag
     expect(composing({ nativeEvent: { isComposing: false }, keyCode: 13 } as never)).toBe(false);
+  });
+});
+
+describe("a path that came from outside the notes folder", () => {
+  it("may not climb out with .. or carry an empty segment, but a hidden folder like the trash is fine", () => {
+    expect(hasBadSegment("Projects/plan.md")).toBe(false);
+    expect(hasBadSegment(".trash/2026-12-02 plan.md")).toBe(false);
+    expect(hasBadSegment("../secrets.md")).toBe(true);
+    expect(hasBadSegment("Projects/../../etc/passwd")).toBe(true);
+    expect(hasBadSegment("Projects//double.md")).toBe(true);
   });
 });
