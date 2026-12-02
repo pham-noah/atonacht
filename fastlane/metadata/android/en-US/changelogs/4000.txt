@@ -1,0 +1,9 @@
+Task rows and board cards are one line of facts now: due date, repeat, and the note it came from.
+
+Home shows what is actually due today — overdue tasks and tasks dated today in any note, not only today's note.
+
+A Today button comes back to this month in Calendar.
+
+Note rows are half their old height, with the folder inline instead of a second chip.
+
+The floating capture button is gone: capture is the add field at the end of the task list.
