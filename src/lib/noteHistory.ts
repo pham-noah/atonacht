@@ -1,3 +1,5 @@
+import { KEYSEP, clearByRoot, done, lazyDb } from "./idb";
+
 export interface NoteVersion {
   /** When this text stopped being the note's text, in ms. */
   at: number;
@@ -27,7 +29,7 @@ export const MAX_VERSION_BYTES = 200_000;
 
 const DB = "atonacht-history-v1";
 const STORE = "versions";
-const SEP = "\u0000";
+const SEP = KEYSEP;
 
 interface Row {
   key: string;
@@ -42,33 +44,16 @@ interface Row {
 /** Oldest first: by time, and by a per-note counter for saves that land inside the same millisecond. */
 const byAge = (a: Row, b: Row) => a.at - b.at || a.seq - b.seq;
 
-const done = (tx: IDBTransaction) =>
-  new Promise<void>((res, rej) => {
-    tx.oncomplete = () => res();
-    tx.onerror = () => rej(tx.error);
-    tx.onabort = () => rej(tx.error);
-  });
-
 const bytes = (s: string) => new TextEncoder().encode(s).length;
 
 /** IndexedDB-backed version history. Where IndexedDB isn't available it quietly does nothing and History shows only GitHub. */
 export function createIdbHistory(factory: IDBFactory | null = (globalThis as { indexedDB?: IDBFactory }).indexedDB ?? null): NoteHistory {
   if (!factory) return { list: async () => [], record: async () => {}, clear: async () => {} };
-  let opened: Promise<IDBDatabase> | undefined;
-  const open = () =>
-    (opened ??= new Promise<IDBDatabase>((res, rej) => {
-      const req = factory.open(DB, 1);
-      req.onupgradeneeded = () => {
-        const store = req.result.createObjectStore(STORE, { keyPath: "key" });
-        store.createIndex("pathKey", "pathKey");
-        store.createIndex("root", "root");
-      };
-      req.onsuccess = () => res(req.result);
-      req.onerror = () => {
-        opened = undefined; // a failed open must not be remembered: the next save tries again instead of giving up
-        rej(req.error);
-      };
-    }));
+  const open = lazyDb(factory, DB, (db) => {
+    const store = db.createObjectStore(STORE, { keyPath: "key" });
+    store.createIndex("pathKey", "pathKey");
+    store.createIndex("root", "root");
+  });
 
   const all = async (root: string, path: string): Promise<Row[]> => {
     const db = await open();
@@ -103,20 +88,7 @@ export function createIdbHistory(factory: IDBFactory | null = (globalThis as { i
       await done(tx);
     },
     async clear(root) {
-      const db = await open();
-      const tx = db.transaction(STORE, "readwrite");
-      const s = tx.objectStore(STORE);
-      if (root === undefined) s.clear();
-      else {
-        const req = s.index("root").openKeyCursor(IDBKeyRange.only(root));
-        req.onsuccess = () => {
-          const c = req.result;
-          if (!c) return;
-          s.delete(c.primaryKey);
-          c.continue();
-        };
-      }
-      await done(tx);
+      await clearByRoot(await open(), STORE, root);
     },
   };
 }

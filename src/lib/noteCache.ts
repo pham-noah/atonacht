@@ -1,3 +1,5 @@
+import { KEYSEP as SEP, clearByRoot, done, lazyDb } from "./idb";
+
 export interface CachedNote {
   content: string;
   mtime: number;
@@ -14,32 +16,13 @@ export interface NoteCache {
 
 const DB = "atonacht-cache-v1";
 const STORE = "notes";
-const SEP = "\u0000";
-
-const done = (tx: IDBTransaction) =>
-  new Promise<void>((res, rej) => {
-    tx.oncomplete = () => res();
-    tx.onerror = () => rej(tx.error);
-    tx.onabort = () => rej(tx.error);
-  });
 
 /** IndexedDB-backed cache. Where IndexedDB isn't available it quietly does nothing, and the app just reads every note as before. */
 export function createIdbCache(factory: IDBFactory | null = (globalThis as { indexedDB?: IDBFactory }).indexedDB ?? null): NoteCache {
   if (!factory) return { load: async () => ({}), put: async () => {}, remove: async () => {}, clear: async () => {} };
-  let opened: Promise<IDBDatabase> | undefined;
-  const open = () =>
-    (opened ??= new Promise<IDBDatabase>((res, rej) => {
-      const req = factory.open(DB, 1);
-      req.onupgradeneeded = () => {
-        const store = req.result.createObjectStore(STORE, { keyPath: "key" });
-        store.createIndex("root", "root");
-      };
-      req.onsuccess = () => res(req.result);
-      req.onerror = () => {
-        opened = undefined; // a failed open must not be remembered: the next call tries again instead of giving up for the session
-        rej(req.error);
-      };
-    }));
+  const open = lazyDb(factory, DB, (db) => {
+    db.createObjectStore(STORE, { keyPath: "key" }).createIndex("root", "root");
+  });
 
   return {
     async load(root) {
@@ -74,20 +57,7 @@ export function createIdbCache(factory: IDBFactory | null = (globalThis as { ind
       await done(tx);
     },
     async clear(root) {
-      const db = await open();
-      const tx = db.transaction(STORE, "readwrite");
-      const s = tx.objectStore(STORE);
-      if (root === undefined) s.clear();
-      else {
-        const req = s.index("root").openKeyCursor(IDBKeyRange.only(root));
-        req.onsuccess = () => {
-          const c = req.result;
-          if (!c) return;
-          s.delete(c.primaryKey);
-          c.continue();
-        };
-      }
-      await done(tx);
+      await clearByRoot(await open(), STORE, root);
     },
   };
 }

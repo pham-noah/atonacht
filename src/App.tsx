@@ -16,8 +16,8 @@ const Palette = lazy(() => import("./ui/Palette").then((m) => ({ default: m.Pale
 import { useWide } from "./useWide";
 import { useKeyboard } from "./useKeyboard";
 import { useTabSwipe } from "./useTabSwipe";
+import { useDrawer } from "./useDrawer";
 import { useAndroidBack } from "./useAndroidBack";
-import { pushBack } from "./lib/back";
 import { today } from "./lib/dates";
 import { isTauri } from "./lib/backend";
 import { fs } from "./lib/backend";
@@ -143,28 +143,11 @@ function Shell() {
   const { route, go, back, canBack } = useNav();
   const { prefs } = usePrefs();
   const { error, saveError, clearSaveError, undo, clearUndo, ready: booted } = useStore();
-  const [drawer, setDrawer] = useState(false);
-  // the system back gesture: close what is open, step back through screens, then Home
-  useAndroidBack({ canBack, back, route: route.name, goHome: () => go({ name: "home" }) });
+  const drawer = useDrawer(); // the phone menu: back and Escape close it, focus returns to its button
   const [capture, setCapture] = useState<string | null>(null);
   const [palette, setPalette] = useState(false);
-  // the sidebar is a drawer on a phone: back closes it before it changes screen
-  useEffect(() => (drawer ? pushBack(() => (setDrawer(false), true)) : undefined), [drawer]);
-  // Escape closes it too, and focus goes back to the button that opened it — it is a modal dialog, so it must be
-  // dismissable and must not strand the keyboard inside a panel that is now off-screen.
-  const menuBtn = useRef<HTMLButtonElement>(null);
-  const wasDrawer = useRef(false);
-  useEffect(() => {
-    if (!drawer) {
-      if (wasDrawer.current) menuBtn.current?.focus();
-      wasDrawer.current = false;
-      return;
-    }
-    wasDrawer.current = true;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawer(false); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drawer]);
+  // the system back gesture: close what is open, step back through screens, then Home
+  useAndroidBack({ canBack, back, route: route.name, goHome: () => go({ name: "home" }) });
   const lock = useAppLock({
     enabled: prefs.appLock && isMobileApp(),
     lockAfterMs: prefs.lockAfter,
@@ -274,10 +257,10 @@ function Shell() {
 
   return (
     <div className={`app ${prefs.theme}${wide ? " wide" : ""}${prefs.reduceTransparency ? " flat" : ""}${prefs.density === "compact" ? " compact" : ""}${kb ? " kb" : ""}`} style={{ ["--acc" as string]: prefs.theme === "light" ? light : dark, ["--kb" as string]: `${kb}px`, fontSize: prefs.textSize }}>
-      {(wide || !full) && <Sidebar open={drawer} close={() => setDrawer(false)} wide={wide} />}
-      <main className="main" {...((!wide && drawer ? { inert: "" } : {}) as Record<string, unknown>)}>
+      {(wide || !full) && <Sidebar open={drawer.open} close={() => drawer.setOpen(false)} wide={wide} />}
+      <main className="main" {...((!wide && drawer.open ? { inert: "" } : {}) as Record<string, unknown>)}>
         {!wide && !full && (
-          <button ref={menuBtn} className="brandbtn" onClick={() => setDrawer(true)} aria-label="Open the menu" aria-expanded={drawer} aria-controls="app-sidebar"><Logo size={28} /><span className="brandname">Atonacht</span><span className="brandmenu"><Icon name="menu" size={20} /></span></button>
+          <button ref={drawer.button} className="brandbtn" onClick={() => drawer.setOpen(true)} aria-label="Open the menu" aria-expanded={drawer.open} aria-controls="app-sidebar"><Logo size={28} /><span className="brandname">Atonacht</span><span className="brandmenu"><Icon name="menu" size={20} /></span></button>
         )}
         {saveError && (
           <div className="banner warnb" role="alert">
