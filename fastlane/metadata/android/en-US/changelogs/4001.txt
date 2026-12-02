@@ -1,0 +1,5 @@
+Install works again: the update downloads, then hands over to Android's own installer instead of answering "The Android helper threw an error".
+
+The home screen widget updates with your tasks again.
+
+Hide in recents and block screenshots take effect as soon as you switch them on.
