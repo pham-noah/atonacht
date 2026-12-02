@@ -1,11 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-
-/** A note's history, rename, pin and trash all live behind one button in its bar. */
-async function openNoteMenu() {
-  fireEvent.click(await screen.findByRole("button", { name: "Note options" }));
-}
+import { openNoteMenu } from "./noteMenu";
 
 
 const files = () => JSON.parse(localStorage.getItem("atonacht.demo")!).files as Record<string, { content: string }>;

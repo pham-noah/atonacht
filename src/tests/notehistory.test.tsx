@@ -1,13 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { openNoteMenu } from "./noteMenu";
 import { IDBFactory } from "fake-indexeddb";
 import { MAX_VERSION_BYTES, createIdbHistory } from "../lib/noteHistory";
-
-/** A note's history, rename, pin and trash all live behind one button in its bar. */
-async function openNoteMenu() {
-  fireEvent.click(await screen.findByRole("button", { name: "Note options" }));
-}
 
 
 afterEach(cleanup);
