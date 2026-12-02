@@ -8,6 +8,7 @@ import { Priority, Task } from "../lib/tasks";
 import { dateOfDaily, isDailyPath } from "../lib/daily";
 import { columnsFor } from "../lib/kanban";
 import { swipeDirection } from "../lib/swipe";
+import { composing } from "../lib/keys";
 import { useNav } from "../nav";
 import { usePrefs } from "../prefs";
 import { useActions, useStore } from "../store";
@@ -235,7 +236,7 @@ export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Ta
         });
       }}
     >
-      <SwipePanel dx={dx} commit={COMMIT} cap={CAP} right={prefs.swipeRight} left={prefs.swipeLeft} done={task.done} />
+      <SwipePanel dx={dx} commit={COMMIT} cap={CAP} right={prefs.swipeRight} left={prefs.swipeLeft} />
       <div className="rowin" style={{ transform: `translateX(${dx}px)`, transition: dragging ? "none" : undefined }}>
       <input type="checkbox" checked={task.done} onChange={() => toggle(task)} aria-label={`Complete: ${task.title}`} />
       {renaming ? (
@@ -248,6 +249,7 @@ export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Ta
           onChange={(e) => setDraft(e.target.value)}
           onBlur={() => commitRename()}
           onKeyDown={(e) => {
+            if (composing(e)) return; // the Enter that confirms an IME candidate is not a commit
             if (e.key === "Enter") { e.preventDefault(); commitRename(); }
             if (e.key === "Escape") { e.preventDefault(); setRenaming(false); }
           }}
@@ -281,7 +283,7 @@ export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Ta
 
 /** The panel revealed while a row is dragged: tint and border grow with the distance, the icon grows, and past the
  *  commit point the label appears. */
-function SwipePanel({ dx, commit, cap, right, left, done }: { dx: number; commit: number; cap: number; right: string; left: string; done: boolean }) {
+function SwipePanel({ dx, commit, cap, right, left }: { dx: number; commit: number; cap: number; right: string; left: string }) {
   if (Math.abs(dx) < 4) return null;
   const toRight = dx > 0;
   const action = toRight ? right : left;
@@ -289,7 +291,7 @@ function SwipePanel({ dx, commit, cap, right, left, done }: { dx: number; commit
   const p = Math.min(1, Math.abs(dx) / cap);
   const armed = Math.abs(dx) >= commit;
   const icon = toRight ? "tasks" : action === "delete" ? "trash" : "calendar";
-  const label = toRight ? "Complete" : action === "delete" ? "Delete" : done ? "Tomorrow" : "Tomorrow";
+  const label = toRight ? "Complete" : action === "delete" ? "Delete" : "Tomorrow";
   return (
     <div
       className={`swipepanel${toRight ? " right" : " left"}${armed ? " armed" : ""}${action === "delete" ? " danger" : ""}`}
@@ -332,7 +334,10 @@ export function TaskDialog({ task, onClose }: { task: Task; onClose: () => void 
         aria-label="Task title"
         autoFocus
         enterKeyHint="done"
-        onKeyDown={(e) => { if (e.key === "Enter") void save(); }}
+        onKeyDown={(e) => {
+          if (composing(e)) return;
+          if (e.key === "Enter") { e.preventDefault(); void save(); }
+        }}
       />
       <label className="field"><span>Due</span><input type="date" className="in" value={due} onChange={(e) => setDue(e.target.value)} /></label>
       {due && (

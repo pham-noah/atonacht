@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, today } from "../lib/dates";
 import { Block, emptySectionIndexes, renderBlocks, replaceLines, sourceLines } from "../lib/markdown";
+import { composing } from "../lib/keys";
 import { toggleTask } from "../lib/tasks";
 import { useNav } from "../nav";
 import { useStore } from "../store";
@@ -303,7 +304,7 @@ function LineEditor({ initial, hint, onSave, onCancel }: { initial: string; hint
           if (e.key === "Escape") {
             e.preventDefault();
             cancel();
-          } else if (e.key === "Enter" && !e.shiftKey) {
+          } else if (e.key === "Enter" && !e.shiftKey && !composing(e)) {
             e.preventDefault();
             finish(e.currentTarget.value);
           }

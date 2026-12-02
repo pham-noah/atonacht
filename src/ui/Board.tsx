@@ -10,6 +10,7 @@ import { usePrefs } from "../prefs";
 import { useActions, useStore } from "../store";
 import { Modal, PageHead, TaskDialog } from "./common";
 import { Source, useBoardDnd } from "./useBoardDnd";
+import { composing } from "../lib/keys";
 import { useWide } from "../useWide";
 
 const PAGE = 60; // cards drawn per column before "Show more"
@@ -74,6 +75,14 @@ function GlobalBoard() {
   const board = useMemo(() => buildBoard(tasks, columns, { tag, doneSince, sort: prefs.boardSort }), [tasks, columns, tag, doneSince, prefs.boardSort]);
   const shownCol = only ?? board[0]?.column.id ?? null;
   const tags = useMemo(() => [...new Set(tasks.flatMap((t) => t.tags))].sort(), [tasks]);
+  // The field and its button both add the column; the Enter path asks that the key is not an IME candidate confirm.
+  const addColumn = () => {
+    const name = colName.trim();
+    if (!name) return;
+    setPrefs({ kanbanColumns: [...new Set([...prefs.kanbanColumns, name])] });
+    setColName("");
+    setNewColOpen(false);
+  };
 
   const dnd = useBoardDnd({
     positional: false,
@@ -105,11 +114,11 @@ function GlobalBoard() {
       </div>
       <Hint />
       {!wide && board.length > 1 && (
-        <div className="colseg" role="tablist" aria-label="Columns">
+        <div className="colseg" role="group" aria-label="Columns">
           {board.map(({ column, tasks: list }) => {
             const on = shownCol === column.id;
             return (
-              <button key={column.id} role="tab" aria-selected={on} className={on ? "on" : ""} onClick={() => setOnly(column.id)}>
+              <button key={column.id} aria-pressed={on} className={on ? "on" : ""} onClick={() => setOnly(column.id)}>
                 {column.title} <span className="n">{list.length}</span>
               </button>
             );
@@ -143,17 +152,13 @@ function GlobalBoard() {
           footer={
             <div className="btnrow">
               <button className="pill" onClick={() => setNewColOpen(false)}>Cancel</button>
-              <button
-                className="btn"
-                disabled={!colName.trim()}
-                onClick={() => { setPrefs({ kanbanColumns: [...new Set([...prefs.kanbanColumns, colName.trim()])] }); setColName(""); setNewColOpen(false); }}
-              >Add column</button>
+              <button className="btn" disabled={!colName.trim()} onClick={addColumn}>Add column</button>
             </div>
           }
         >
           <label className="field"><span>Name</span>
             <input className="in titlein" autoFocus value={colName} onChange={(e) => setColName(e.target.value)} placeholder="In review" aria-label="New column name"
-              onKeyDown={(e) => { if (e.key === "Enter" && colName.trim()) { setPrefs({ kanbanColumns: [...new Set([...prefs.kanbanColumns, colName.trim()])] }); setColName(""); setNewColOpen(false); } }} />
+              onKeyDown={(e) => { if (e.key === "Enter" && !composing(e)) { e.preventDefault(); addColumn(); } }} />
           </label>
           <p className="muted small">Columns sit between To do and Done. A task is in a column when its note says <span className="mono">@status(name)</span>.</p>
         </Modal>

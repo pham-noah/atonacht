@@ -47,6 +47,23 @@ describe("pressing a task", () => {
     expect(within(sheet).getByLabelText("Repeat")).toBeTruthy();
   });
 
+  it("does not save on the Enter that confirms an IME candidate", async () => {
+    const title = await boot();
+    fireEvent.click(title);
+    const input = (await screen.findByLabelText("Task title")) as HTMLInputElement;
+    fireEvent.change(input, { target: { value: "Take a long shower" } });
+    // Chinese, Japanese and Korean input methods confirm a candidate with Enter; that keystroke is not a commit, and
+    // committing on it saves whatever half-converted fragment was on screen.
+    fireEvent.keyDown(input, { key: "Enter", keyCode: 229 });
+    // a commit lands on the next tick, so give it one: the row must still be editing, not saved
+    await new Promise((r) => setTimeout(r, 60));
+    expect(screen.queryByRole("button", { name: "Take a long shower" })).toBeNull();
+    expect((screen.getByLabelText("Task title") as HTMLInputElement).value).toBe("Take a long shower");
+
+    fireEvent.keyDown(input, { key: "Enter" }); // the second Enter is the real one
+    await waitFor(() => expect(screen.getByRole("button", { name: "Take a long shower" })).toBeTruthy());
+  });
+
   it("does the same on the All tasks screen", async () => {
     await boot();
     fireEvent.click([...document.querySelectorAll(".side .navitem")].find((e) => /^All tasks/.test(e.textContent ?? "")) as HTMLElement);

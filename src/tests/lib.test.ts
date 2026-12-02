@@ -239,6 +239,7 @@ describe("memory file system", () => {
 });
 
 import { isPinned, setPinned, stripFrontmatter } from "../lib/frontmatter";
+import { composing } from "../lib/keys";
 import { setMark } from "../lib/tasks";
 import { fillTemplate, STARTERS } from "../lib/templates";
 import { dailyContent } from "../lib/daily";
@@ -550,5 +551,13 @@ describe("pinning a note keeps its line endings", () => {
     const lf = "# Note\n\ntext\n";
     expect(setPinned(lf, true)).toBe("---\npinned: true\n---\n# Note\n\ntext\n");
     expect(setPinned(pinned, false)).toBe("---\r\nkanban-plugin: basic\r\n---\r\n\r\n## To do\r\n- [ ] a\r\n");
+  });
+});
+
+describe("an Enter that arrives mid-conversion", () => {
+  it("is composing while the input method is converting, and also when Safari reports it as keyCode 229", () => {
+    expect(composing({ nativeEvent: { isComposing: true }, keyCode: 13 } as never)).toBe(true);
+    expect(composing({ nativeEvent: { isComposing: false }, keyCode: 229 } as never)).toBe(true); // Safari clears the flag
+    expect(composing({ nativeEvent: { isComposing: false }, keyCode: 13 } as never)).toBe(false);
   });
 });
