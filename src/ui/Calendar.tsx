@@ -45,10 +45,16 @@ export function Calendar({ date }: { date?: string }) {
     );
   }
 
+  const t = today();
+  const onToday = view.y === Number(t.slice(0, 4)) && view.m === Number(t.slice(5, 7)) - 1;
+
   return (
     <>
       <div className="pagehead">
         <h1 className="ttl calttl grow">{MONTHS[view.m]} {view.y}</h1>
+        {!onToday && (
+          <button className="pill" onClick={() => { setSel(t); const d = parseDate(t); setView({ y: d.getFullYear(), m: d.getMonth() }); }}>Today</button>
+        )}
         <button className="ib" onClick={() => shift(-1)} aria-label="Previous month"><Icon name="back" /></button>
         <button className="ib" onClick={() => shift(1)} aria-label="Next month"><Icon name="fwd" /></button>
       </div>

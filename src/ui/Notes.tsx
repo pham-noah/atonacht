@@ -110,8 +110,10 @@ export function Notes({ folder, query = "" }: { folder?: string; query?: string 
             }}
           >
             <span className="nt">{noteTitle(p, c)}</span>
-            <span className={hit ? "muted small" : `muted small${snippetIsQuote(c) ? " q" : ""}`}>{hit ? <>{hit.before}<mark>{hit.hit}</mark>{hit.after}</> : snippet(c)}</span>
-            <span className="meta"><span className="chip">{p.includes("/") ? p.split("/")[0] : "Notes"}</span><span className="muted small">{when(mtimes[p] ?? 0)}</span></span>
+            <span className="when muted small">{p.includes("/") ? p.split("/")[0] : "Notes"} · {when(mtimes[p] ?? 0)}</span>
+            {(hit || snippet(c)) && (
+              <span className={hit ? "snip muted small" : `snip muted small${snippetIsQuote(c) ? " q" : ""}`}>{hit ? <>{hit.before}<mark>{hit.hit}</mark>{hit.after}</> : snippet(c)}</span>
+            )}
           </button>
           );
         })}

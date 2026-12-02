@@ -140,6 +140,28 @@ export const BackBar = ({ label, sub, right, onBack, dup }: { label?: string; su
 /** Counts redraws so tests can prove unchanged rows are left alone. */
 export const perf = { taskRowRenders: 0 };
 
+/** The one quiet line under a task: date, repeat, and the note it lives in — never a stack of chips. */
+export const TaskMeta = ({ task, source = true, overdue }: { task: Task; source?: boolean; overdue?: boolean }) => {
+  const { go } = useNav();
+  const over = overdue ?? (!task.done && !!task.due && task.due < today());
+  return (
+    <span className="tmeta">
+      {task.priority === "high" && (
+        <svg className="tflag" viewBox="0 0 24 24" fill="currentColor" aria-label="High priority"><path d="M6 3v18l6-4 6 4V3z" /></svg>
+      )}
+      {task.due && <span className={over ? "due over" : "due"}>{shortDate(task.due)}{task.at ? `, ${atLabel(task.at)}` : ""}</span>}
+      {task.repeat && <span className="rep">↻ {task.repeat}</span>}
+      {source && (
+        <button className="mlink" onClick={() => go({ name: "editor", path: task.path })}>
+          {isDailyPath(task.path)
+            ? (dateOfDaily(task.path) === task.due ? "Daily" : `Daily · ${shortDate(dateOfDaily(task.path))}`)
+            : task.path.split("/").pop()!.replace(/\.md$/, "")}
+        </button>
+      )}
+    </span>
+  );
+};
+
 export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Task; source?: boolean }) {
   perf.taskRowRenders++;
   const { toggle, updateTask, deleteTask } = useActions();
@@ -266,21 +288,7 @@ export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Ta
             }}
           >{task.title}</button>
         )}
-        {/* One line instead of a stack of chips: the date, the repeat, and the note it lives in, in words. */}
-        <span className="tmeta">
-          {task.priority === "high" && (
-            <svg className="tflag" viewBox="0 0 24 24" fill="currentColor" aria-label="High priority"><path d="M6 3v18l6-4 6 4V3z" /></svg>
-          )}
-          {task.due && <span className={overdue ? "due over" : "due"}>{shortDate(task.due)}{task.at ? `, ${atLabel(task.at)}` : ""}</span>}
-          {task.repeat && <span className="rep">↻ {task.repeat}</span>}
-          {source && (
-            <button className="mlink" onClick={() => go({ name: "editor", path: task.path })}>
-              {isDailyPath(task.path)
-                ? (dateOfDaily(task.path) === task.due ? "Daily" : `Daily · ${shortDate(dateOfDaily(task.path))}`)
-                : task.path.split("/").pop()!.replace(/\.md$/, "")}
-            </button>
-          )}
-        </span>
+        <TaskMeta task={task} source={source} overdue={!!overdue} />
       </div>
       </div>
       {edit && <TaskDialog task={task} onClose={() => setEdit(false)} />}

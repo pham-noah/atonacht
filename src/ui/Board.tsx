@@ -1,14 +1,13 @@
 import { memo, useMemo, useState } from "react";
 import { BoardOps, addCard, addColumn, boardTitle, deleteCard, editCard, moveCard, newBoard, parseBoard } from "../lib/boardNote";
-import { dateOfDaily, isDailyPath } from "../lib/daily";
-import { addDays, shortDate, today } from "../lib/dates";
+import { addDays, today } from "../lib/dates";
 import { BoardSort, Column, buildBoard, columnsFor } from "../lib/kanban";
 import { plural } from "../lib/plural";
 import { Task, parseTaskLine } from "../lib/tasks";
 import { useNav } from "../nav";
 import { usePrefs } from "../prefs";
 import { useActions, useStore } from "../store";
-import { Modal, PageHead, TaskDialog } from "./common";
+import { Modal, PageHead, TaskDialog, TaskMeta } from "./common";
 import { Source, useBoardDnd } from "./useBoardDnd";
 import { composing } from "../lib/keys";
 import { useWide } from "../useWide";
@@ -30,9 +29,7 @@ const Hint = () => {
 // ---------------------------------------------------------------------------------------------------------------------
 
 const Card = memo(function Card({ task, col, index, dragging, pointerDown, keyDown }: { task: Task; col: number; index: number; dragging: boolean } & DragHandlers) {
-  const { go } = useNav();
   const [edit, setEdit] = useState(false);
-  const overdue = !task.done && task.due && task.due < today();
   return (
     <article
       className={`kcard${task.done ? " done" : ""}${dragging ? " dragging" : ""}`}
@@ -44,14 +41,7 @@ const Card = memo(function Card({ task, col, index, dragging, pointerDown, keyDo
       onContextMenu={(e) => e.preventDefault()}
     >
       <button className="link ktitle" onClick={() => setEdit(true)}>{task.title}</button>
-      <span className="taskmeta">
-        {task.priority === "high" && <span className="chip hi">high</span>}
-        {task.due && <span className={`chip${overdue ? " warn" : ""}`}>{shortDate(task.due)}</span>}
-        {task.repeat && <span className="chip">↻ {task.repeat}</span>}
-        <button className="chip chipbtn" onClick={() => go({ name: "editor", path: task.path })}>
-          {isDailyPath(task.path) ? `Daily · ${shortDate(dateOfDaily(task.path))}` : task.path.split("/").pop()!.replace(/\.md$/, "")}
-        </button>
-      </span>
+      <TaskMeta task={task} />
       {edit && <TaskDialog task={task} onClose={() => setEdit(false)} />}
     </article>
   );
@@ -97,7 +87,7 @@ function GlobalBoard() {
 
   return (
     <>
-      <div className="pills boardbar">
+      <div className="pills boardbar scrollrow">
         {tags.length > 0 && (
           <>
             <button className={`pill${tag === null ? " on" : ""}`} onClick={() => setTag(null)}>All</button>
@@ -108,7 +98,7 @@ function GlobalBoard() {
         <label className="movesel">
           <span className="muted small">Sort cards by</span>
           <select aria-label="Sort cards by" value={prefs.boardSort} onChange={(e) => setPrefs({ boardSort: e.target.value as BoardSort })}>
-            <option value="urgency">Priority, then due date</option><option value="due">Due date</option><option value="note">Order in their notes</option><option value="title">A to Z</option>
+            <option value="urgency">Priority, then due</option><option value="due">Due date</option><option value="note">Order in notes</option><option value="title">A to Z</option>
           </select>
         </label>
       </div>
@@ -220,11 +210,7 @@ function ProjectBoard({ path }: { path: string }) {
                     onContextMenu={(e) => e.preventDefault()}
                   >
                     <button className="link ktitle" onClick={() => setEditing({ col: ci, card: i })}>{t?.title ?? card.text}</button>
-                    <span className="taskmeta">
-                      {t?.priority === "high" && <span className="chip hi">high</span>}
-                      {t?.due && <span className={`chip${!card.done && t.due < today() ? " warn" : ""}`}>{shortDate(t.due)}</span>}
-                      {t?.repeat && <span className="chip">↻ {t.repeat}</span>}
-                    </span>
+                    {t && <TaskMeta task={t} source={false} overdue={!!t.due && !card.done && t.due < today()} />}
                   </article>
                 </div>
               );

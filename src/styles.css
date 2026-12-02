@@ -124,8 +124,12 @@ input[type=radio]:checked{border-color:var(--acc);box-shadow:inset 0 0 0 4px var
 .folder .when{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none}
 .folder.new{justify-content:center;background:none;box-shadow:none;backdrop-filter:none;border-style:dashed;color:var(--muted);min-height:44px}
 .list{padding:4px 16px}
-.noterow{display:flex;flex-direction:column;gap:4px;width:100%;text-align:left;padding:12px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt)}
-.noterow:last-child{border:0}.nt{font-weight:500}.meta{display:flex;gap:8px;align-items:center}
+.noterow{display:grid;grid-template-columns:1fr auto;align-items:baseline;gap:1px 10px;width:100%;text-align:left;padding:10px 0;background:none;border:0;border-bottom:1px solid var(--line);color:var(--txt)}
+.noterow:last-child{border:0}
+.nt{font-weight:500;font-size:15px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.noterow .when{white-space:nowrap;font-size:12px}
+.noterow .snip{grid-column:1/-1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+.meta{display:flex;gap:8px;align-items:center}
 
 /* ---------- layout ---------- */
 .side{width:248px;flex:none;margin:var(--m);border-radius:var(--r);padding:20px 14px;display:flex;flex-direction:column;gap:18px;overflow:auto}
@@ -155,7 +159,7 @@ input[type=radio]:checked{border-color:var(--acc);box-shadow:inset 0 0 0 4px var
 .tabs button.on{color:var(--hiT)}
 .fab{position:fixed;right:20px;bottom:calc(var(--th) + var(--tm) + 28px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:19px;border:1px solid rgba(255,255,255,.16);background:var(--acc);color:var(--accT);box-shadow:var(--fsh);display:flex;align-items:center;justify-content:center;z-index:11}
 .app:not(.wide)::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(var(--th) + var(--tm) + 26px);pointer-events:none;z-index:9;background:linear-gradient(to top,var(--barfill,var(--float)),transparent)}
-.app:not(.wide) .content{padding-bottom:calc(var(--th) + 120px)} /* the + and the tab bar never cover the last card */
+.app:not(.wide) .content{padding-bottom:calc(var(--th) + 24px)} /* the tab bar never covers the last card */
 .scrim{position:fixed;inset:0;background:rgba(5,7,20,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:min(520px,calc(100% - 16px));margin:8px;border-radius:32px;padding:10px 18px 20px;display:flex;flex-direction:column;gap:12px;max-height:92%;overflow:auto;background:var(--side);overscroll-behavior:contain}
 .sheetbody{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;overscroll-behavior:contain}
@@ -475,7 +479,15 @@ button,[role=button],.pill,.noterow,.navitem,.setitem{-webkit-user-select:none;u
 .boardbar{justify-content:flex-start;align-items:center;gap:8px}
 .boardbar .movesel{margin-left:auto;display:flex;gap:8px;align-items:center}
 .boardbar select{height:36px;border-radius:999px;border:1px solid var(--line);background:var(--fld);color:var(--txt);padding:0 10px;font-size:13px}
-@media (max-width:899px){.boardbar .movesel span{display:none}.boardbar select{max-width:44vw}}
+@media (max-width:899px){
+  /* a sort control is a desktop luxury; on the phone the board sorts by priority and says so nowhere */
+  .boardbar .movesel{display:none}
+  /* one row you can push sideways, instead of three stacked rows of controls */
+  .boardbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+  .boardbar::-webkit-scrollbar{display:none}
+  .boardbar>*{flex:none}
+  .boardbar .movesel{margin-left:0}
+}
 /* a card peeking in from the next column fades out instead of showing a chopped word (mask, so the controls
    above the board are untouched) */
 @media (max-width:899px){
@@ -575,9 +587,9 @@ button,[role=button],.pill,.noterow,.navitem,.setitem{-webkit-user-select:none;u
 .kcol{flex:0 0 84%;scroll-snap-align:start;display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:var(--cr);background:var(--panelbg,var(--side));border:1px solid var(--line);min-height:120px}
 .kcol.over{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
 .khead{display:flex;align-items:center;gap:8px;padding:0 2px 4px}
-.kcard{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);cursor:grab}
+.kcard{display:flex;flex-direction:column;gap:3px;padding:11px 12px;border-radius:14px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh);cursor:grab}
 .kcard.done .ktitle{text-decoration:line-through;color:var(--muted)}
-.ktitle{line-height:1.35;font-weight:500}
+.ktitle{line-height:1.35;font-weight:500;font-size:15px;text-align:left}
 .movesel select{height:34px;border-radius:10px;border:1px solid var(--line);background:var(--fld);color:var(--txt);padding:0 8px;font:inherit;font-size:13px;max-width:100%}
 .kempty{padding:6px 2px}
 @media (min-width:900px){.kcol{flex:1 1 0;min-width:240px}}

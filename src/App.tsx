@@ -275,7 +275,6 @@ function Shell() {
           screen={route.name}
           tabs={prefs.tabs}
           go={(id) => go({ name: id as "home" | "tasks" | "board" | "notes" | "calendar" })}
-          onCapture={() => setCapture("")}
         />
       )}
       {palette && <Suspense fallback={null}><Palette onClose={() => setPalette(false)} onCapture={() => setCapture("")} /></Suspense>}
@@ -303,18 +302,14 @@ export default function App() {
   return <PrefsProvider><Gate /></PrefsProvider>;
 }
 
-/** The phone's bottom tabs, with the quick-capture button floating above them on the screen that has tasks. */
-function PhoneTabs({ screen, tabs, go, onCapture }: {
+/** The phone's bottom tabs. Capture lives in the Tasks list's own add field, so nothing floats over the cards. */
+function PhoneTabs({ screen, tabs, go }: {
   screen: string;
   tabs: string[];
   go: (id: string) => void;
-  onCapture: () => void;
 }) {
   return (
     <>
-      {screen === "tasks" && (
-        <button className="fab" aria-label="Quick capture" onClick={onCapture}><Icon name="plus" size={26} /></button>
-      )}
       <nav className="tabs" aria-label="Main">
         {tabs.filter((id) => TAB_LABELS[id]).map((id) => (
           <button key={id} className={screen === id ? "on" : ""} onClick={() => go(id)}><Icon name={id} size={24} />{TAB_LABELS[id]}</button>
