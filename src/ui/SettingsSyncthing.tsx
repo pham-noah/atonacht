@@ -1,10 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { Fetcher, Probe, SyncStatus, alternateLoopback, describeSyncError, fetchSyncStatus, probeCandidates, probeUrl, scanSyncthing } from "../lib/syncthing";
-import { isTauri } from "../lib/backend";
+import { useState } from "react";
+import { Probe, SyncStatus } from "../lib/syncthing";
 import { usePrefs } from "../prefs";
 import { openExternal } from "../lib/update";
-import { syncthingFetcher } from "../lib/syncthingFetch";
 import { Group, Row } from "./SettingsParts";
+import { useSyncStatus } from "./useSyncStatus";
 
 function shortAgo(iso: string): string {
   const then = Date.parse(iso);
@@ -103,102 +102,7 @@ export function SyncSetup({ folder }: { folder: string }) {
 
 function SyncthingStatus() {
   const { prefs, setPrefs } = usePrefs();
-  const [status, setStatus] = useState<SyncStatus | null>(null);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [note, setNote] = useState("");
-  const [probes, setProbes] = useState<Probe[]>([]);
-  const [scan, setScan] = useState<Probe[] | null>(null);
-  const [ips, setIps] = useState<string[]>([]);
-  const [selfTest, setSelfTest] = useState("");
-  const [checkedAt, setCheckedAt] = useState<number | null>(null);
-  const lastCheck = useRef<(() => void) | null>(null);
-  const [, tick] = useState(0);
-
-  const check = async (silent = false) => {
-    if (!silent) {
-      setBusy(true);
-      setErr("");
-      setNote("");
-      setProbes([]);
-    }
-    // In the app this runs in Rust, so there is no plugin scope and no CORS to get wrong; the browser demo uses fetch.
-    const f: Fetcher = await syncthingFetcher();
-    // 127.0.0.1 and localhost are the same machine but not always the same listener, so try the other spelling before
-    // giving up, and keep whichever answered.
-    const tries = [prefs.syncthingUrl];
-    const alt = alternateLoopback(prefs.syncthingUrl);
-    if (alt) tries.push(alt);
-    let last = "";
-    try {
-      for (const url of tries) {
-        try {
-          setStatus(await fetchSyncStatus(url, prefs.syncthingKey, f));
-          setCheckedAt(Date.now());
-          setErr("");
-          if (url !== prefs.syncthingUrl) {
-            setPrefs({ syncthingUrl: url });
-            setNote(`Syncthing answered at ${url.replace(/\/+$/, "")} — that address is saved now.`);
-          }
-          return;
-        } catch (e) {
-          last = e instanceof Error ? e.message : String(e);
-          // a rejected key will be rejected everywhere: no point trying the other spelling
-          if (/rejected the API key|401|403/i.test(last)) break;
-        }
-      }
-      setStatus(null);
-      setErr(describeSyncError(last, prefs.syncthingUrl) + (isTauri() ? "" : " The browser demo cannot reach Syncthing at all."));
-      if (silent) return; // the re-check says it broke; leave the diagnosis to a deliberate Test
-      // What answered where: this is the difference between "no Syncthing", "wrong key" and "the GUI speaks HTTPS".
-      const seen = await Promise.all(probeCandidates(prefs.syncthingUrl).map((u) => probeUrl(u, prefs.syncthingKey, f)));
-      setProbes(seen);
-      const working = seen.find((p) => p.health === "ok" && p.key === "accepted");
-      if (working && working.url !== prefs.syncthingUrl) {
-        setPrefs({ syncthingUrl: working.url });
-        setNote(`That address works, so it is saved: ${working.url}`);
-      }
-    } finally {
-      if (!silent) setBusy(false);
-    }
-  };
-
-  lastCheck.current = () => { if (!busy) void check(true); };
-
-  useEffect(() => {
-    if (!status) return;
-    // A status that never changes looks the same whether it is live or stale, so re-read it while the panel is open.
-    const beat = setInterval(() => { lastCheck.current?.(); tick((n) => n + 1); }, 10000);
-    return () => clearInterval(beat);
-  }, [status]);
-
-  const runSelfTest = async () => {
-    setSelfTest("Running…");
-    if (!isTauri()) { setSelfTest("Only the installed app can run this."); return; }
-    const { invoke } = await import("@tauri-apps/api/core");
-    try {
-      setSelfTest((await invoke<string>("sync_selftest")) as string);
-    } catch (e) {
-      setSelfTest(String(e instanceof Error ? e.message : e));
-    }
-  };
-
-  const runScan = async () => {
-    setBusy(true);
-    setScan(null);
-    try {
-      const f: Fetcher = await syncthingFetcher();
-      let ips: string[] = [];
-      if (isTauri()) {
-        const { invoke } = await import("@tauri-apps/api/core");
-        ips = (await invoke<string[]>("local_ips").catch(() => [])) ?? [];
-      }
-      setIps(ips);
-      setScan(await scanSyncthing(prefs.syncthingUrl, ips, f));
-    } finally {
-      setBusy(false);
-    }
-  };
+  const { status, err, busy, note, probes, scan, ips, selfTest, checkedAt, check, runSelfTest, runScan } = useSyncStatus();
 
   return (
     <div className="syncbox">
@@ -214,69 +118,10 @@ function SyncthingStatus() {
       </form>
       {note && <p className="muted small">{note}</p>}
       {selfTest && <p className="muted small">Self-test: {selfTest}</p>}
-      {scan && (
-        <div className="probes">
-          <div className="cap">Scan of this device</div>
-          <p className="muted small">This device: {ips.length ? ips.join(", ") : "Rust side did not report an address"}</p>
-          {scan.every((p) => p.health === "unreachable") && (
-            <p className="muted small">
-              Nothing answered on any of these — loopback, IPv6 loopback and this device's own address, on 8384 and 8385.
-              If Syncthing-Fork says its web GUI is running, open that same address in Chrome on the phone: if Chrome loads
-              it and this list stays empty, the app cannot reach it and the reason is on this side, not in the address.
-            </p>
-          )}
-          {scan.filter((p) => p.health !== "unreachable").map((p) => (
-            <div key={p.url} className="probe">
-              <span className="mono grow">{p.url}</span>
-              <span className={`chip${p.health === "ok" ? " hi" : ""}`}>
-                {p.health === "ok" ? "Answers" : p.health === "tls" ? "HTTPS only" : "Request failed"}
-              </span>
-              {(p.health === "ok" || p.health === "tls") && <button className="pill" onClick={() => setPrefs({ syncthingUrl: p.url })}>Use</button>}
-            </div>
-          ))}
-          {scan.filter((p) => p.detail).slice(0, 4).map((p) => (
-            <p key={p.url + "detail"} className="mono small muted">{p.url}: {(p.detail || "").slice(0, 150)}</p>
-          ))}
-          <p className="muted small">{scan.length} addresses tried.</p>
-        </div>
-      )}
-      {probes.length > 0 && (
-        <div className="probes">
-          <div className="cap">What answered</div>
-          {probes.map((p) => (
-            <div key={p.url} className="probe">
-              <span className="mono grow">{p.url}</span>
-              <span className={`chip${p.health === "ok" && p.key === "accepted" ? " hi" : ""}`}>
-                {p.health === "tls" ? "HTTPS only" : p.health === "ok" ? (p.key === "accepted" ? "Working" : "Key rejected") : p.health === "unreachable" ? "Nothing there" : "No answer"}
-              </span>
-            </div>
-          ))}
-        </div>
-      )}
+      {scan && <ScanList scan={scan} ips={ips} onUse={(url) => setPrefs({ syncthingUrl: url })} />}
+      {probes.length > 0 && <ProbeList probes={probes} />}
       {err && <p className="errtext">{err}</p>}
-      {status && (
-        <>
-          <div className="cap">Devices</div>
-          {status.devices.length === 0 && <p className="muted small">No other devices are set up yet.</p>}
-          {status.devices.map((d) => (
-            <Row key={d.id} label={d.name} hint={d.lastSeen ? `last seen ${shortAgo(d.lastSeen)}` : undefined}>
-              {d.connected ? <span className="chip hi"><i className="dot" />Connected</span> : <span className="chip">Offline</span>}
-            </Row>
-          ))}
-          <div className="cap">Folders</div>
-          {status.folders.length === 0 && <p className="muted small">Syncthing has no folders yet. Add the notes folder in Syncthing first.</p>}
-          {status.folders.map((f) => {
-            const done = f.needItems === 0 && f.needBytes === 0;
-            return (
-              <Row key={f.id} label={f.label} hint={f.path}>
-                <span className={`chip${done ? " hi" : ""}`}>
-                  {done ? "Up to date" : `${f.needItems} to fetch · ${f.state}`}
-                </span>
-              </Row>
-            );
-          })}
-        </>
-      )}
+      {status && <SyncTables status={status} />}
       {checkedAt && (
         <p className="muted small">
           Checked {shortAgo(new Date(checkedAt).toISOString())} · this panel re-checks every 10 seconds while it is open.
@@ -285,5 +130,79 @@ function SyncthingStatus() {
       )}
       <p className="muted small">The key stays on this device and is only sent to the address above.</p>
     </div>
+  );
+}
+
+/** What answered where, on this device's own addresses: the difference between "no Syncthing" and "wrong address". */
+function ScanList({ scan, ips, onUse }: { scan: Probe[]; ips: string[]; onUse: (url: string) => void }) {
+  return (
+    <div className="probes">
+      <div className="cap">Scan of this device</div>
+      <p className="muted small">This device: {ips.length ? ips.join(", ") : "Rust side did not report an address"}</p>
+      {scan.every((p) => p.health === "unreachable") && (
+        <p className="muted small">
+          Nothing answered on any of these — loopback, IPv6 loopback and this device's own address, on 8384 and 8385.
+          If Syncthing-Fork says its web GUI is running, open that same address in Chrome on the phone: if Chrome loads
+          it and this list stays empty, the app cannot reach it and the reason is on this side, not in the address.
+        </p>
+      )}
+      {scan.filter((p) => p.health !== "unreachable").map((p) => (
+        <div key={p.url} className="probe">
+          <span className="mono grow">{p.url}</span>
+          <span className={`chip${p.health === "ok" ? " hi" : ""}`}>
+            {p.health === "ok" ? "Answers" : p.health === "tls" ? "HTTPS only" : "Request failed"}
+          </span>
+          {(p.health === "ok" || p.health === "tls") && <button className="pill" onClick={() => onUse(p.url)}>Use</button>}
+        </div>
+      ))}
+      {scan.filter((p) => p.detail).slice(0, 4).map((p) => (
+        <p key={p.url + "detail"} className="mono small muted">{p.url}: {(p.detail || "").slice(0, 150)}</p>
+      ))}
+      <p className="muted small">{scan.length} addresses tried.</p>
+    </div>
+  );
+}
+
+/** The candidates a failed connection test tried, and why each one failed. */
+function ProbeList({ probes }: { probes: Probe[] }) {
+  return (
+    <div className="probes">
+      <div className="cap">What answered</div>
+      {probes.map((p) => (
+        <div key={p.url} className="probe">
+          <span className="mono grow">{p.url}</span>
+          <span className={`chip${p.health === "ok" && p.key === "accepted" ? " hi" : ""}`}>
+            {p.health === "tls" ? "HTTPS only" : p.health === "ok" ? (p.key === "accepted" ? "Working" : "Key rejected") : p.health === "unreachable" ? "Nothing there" : "No answer"}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** The devices and folders Syncthing reports, once the connection test has answered. */
+function SyncTables({ status }: { status: SyncStatus }) {
+  return (
+    <>
+      <div className="cap">Devices</div>
+      {status.devices.length === 0 && <p className="muted small">No other devices are set up yet.</p>}
+      {status.devices.map((d) => (
+        <Row key={d.id} label={d.name} hint={d.lastSeen ? `last seen ${shortAgo(d.lastSeen)}` : undefined}>
+          {d.connected ? <span className="chip hi"><i className="dot" />Connected</span> : <span className="chip">Offline</span>}
+        </Row>
+      ))}
+      <div className="cap">Folders</div>
+      {status.folders.length === 0 && <p className="muted small">Syncthing has no folders yet. Add the notes folder in Syncthing first.</p>}
+      {status.folders.map((f) => {
+        const done = f.needItems === 0 && f.needBytes === 0;
+        return (
+          <Row key={f.id} label={f.label} hint={f.path}>
+            <span className={`chip${done ? " hi" : ""}`}>
+              {done ? "Up to date" : `${f.needItems} to fetch · ${f.state}`}
+            </span>
+          </Row>
+        );
+      })}
+    </>
   );
 }

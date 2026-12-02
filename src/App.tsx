@@ -262,42 +262,21 @@ function Shell() {
         {!wide && !full && (
           <button ref={drawer.button} className="brandbtn" onClick={() => drawer.setOpen(true)} aria-label="Open the menu" aria-expanded={drawer.open} aria-controls="app-sidebar"><Logo size={28} /><span className="brandname">Atonacht</span><span className="brandmenu"><Icon name="menu" size={20} /></span></button>
         )}
-        {saveError && (
-          <div className="banner warnb" role="alert">
-            <Icon name="alert" size={20} /><span className="grow small">{saveError} The text is still on screen, but the file did not change.</span>
-            <button className="ib" aria-label="Dismiss" onClick={clearSaveError}><Icon name="x" size={18} /></button>
-          </div>
-        )}
-        {error && route.name !== "settings" && (
-          <button className="banner warnb" onClick={() => go({ name: "settings" })}>
-            <Icon name="alert" size={20} /><span className="grow small">{error}</span><span className="chip">Settings</span>
-          </button>
-        )}
-        {undo && (
-          <div className="snack" role="status">
-            <span className="grow small">{undo.label}</span>
-            <button className="pill" onClick={async () => { await undo.run(); clearUndo(); }}>Undo</button>
-            <button className="ib" aria-label="Dismiss" onClick={clearUndo}><Icon name="x" size={18} /></button>
-          </div>
-        )}
+        <Banners saveError={saveError} clearSaveError={clearSaveError} error={route.name === "settings" ? "" : error} onSettings={() => go({ name: "settings" })} undo={undo} clearUndo={clearUndo} />
         <div
-          className={`content${route.name === "board" ? " full" : ""}${slide ? ` slide-${slide}` : ""}`}
+          className={contentClass(route.name, slide)}
           onPointerDown={swipe.onPointerDown}
           onPointerUp={swipe.onPointerUp}
           onPointerCancel={swipe.onPointerCancel}
         ><Suspense fallback={null}><Screen route={route} /></Suspense></div>
       </main>
       {!wide && !full && (
-        <>
-          {route.name === "tasks" && (
-            <button className="fab" aria-label="Quick capture" onClick={() => setCapture("")}><Icon name="plus" size={26} /></button>
-          )}
-          <nav className="tabs" aria-label="Main">
-            {prefs.tabs.filter((id) => TAB_LABELS[id]).map((id) => (
-              <button key={id} className={route.name === id ? "on" : ""} onClick={() => go({ name: id as "home" | "tasks" | "board" | "notes" | "calendar" })}><Icon name={id} size={24} />{TAB_LABELS[id]}</button>
-            ))}
-          </nav>
-        </>
+        <PhoneTabs
+          screen={route.name}
+          tabs={prefs.tabs}
+          go={(id) => go({ name: id as "home" | "tasks" | "board" | "notes" | "calendar" })}
+          onCapture={() => setCapture("")}
+        />
       )}
       {palette && <Suspense fallback={null}><Palette onClose={() => setPalette(false)} onCapture={() => setCapture("")} /></Suspense>}
       {lock.locked && <LockScreen error={lock.error} onUnlock={lock.unlock} />}
@@ -322,4 +301,62 @@ function Gate() {
 
 export default function App() {
   return <PrefsProvider><Gate /></PrefsProvider>;
+}
+
+/** The phone's bottom tabs, with the quick-capture button floating above them on the screen that has tasks. */
+function PhoneTabs({ screen, tabs, go, onCapture }: {
+  screen: string;
+  tabs: string[];
+  go: (id: string) => void;
+  onCapture: () => void;
+}) {
+  return (
+    <>
+      {screen === "tasks" && (
+        <button className="fab" aria-label="Quick capture" onClick={onCapture}><Icon name="plus" size={26} /></button>
+      )}
+      <nav className="tabs" aria-label="Main">
+        {tabs.filter((id) => TAB_LABELS[id]).map((id) => (
+          <button key={id} className={screen === id ? "on" : ""} onClick={() => go(id)}><Icon name={id} size={24} />{TAB_LABELS[id]}</button>
+        ))}
+      </nav>
+    </>
+  );
+}
+
+/** The board is the only screen that wants the full width, and a tab swipe animates the content out of the way. */
+const contentClass = (screen: string, slide: string | null) =>
+  `content${screen === "board" ? " full" : ""}${slide ? ` slide-${slide}` : ""}`;
+
+/** The three things that can interrupt the top of the page: a save that failed, a load error, and an undo offer. */
+function Banners({ saveError, clearSaveError, error, onSettings, undo, clearUndo }: {
+  saveError: string | null;
+  clearSaveError: () => void;
+  error: string | null;
+  onSettings: () => void;
+  undo: { label: string; run: () => Promise<void> } | null;
+  clearUndo: () => void;
+}) {
+  return (
+    <>
+      {saveError && (
+        <div className="banner warnb" role="alert">
+          <Icon name="alert" size={20} /><span className="grow small">{saveError} The text is still on screen, but the file did not change.</span>
+          <button className="ib" aria-label="Dismiss" onClick={clearSaveError}><Icon name="x" size={18} /></button>
+        </div>
+      )}
+      {error && (
+        <button className="banner warnb" onClick={onSettings}>
+          <Icon name="alert" size={20} /><span className="grow small">{error}</span><span className="chip">Settings</span>
+        </button>
+      )}
+      {undo && (
+        <div className="snack" role="status">
+          <span className="grow small">{undo.label}</span>
+          <button className="pill" onClick={async () => { await undo.run(); clearUndo(); }}>Undo</button>
+          <button className="ib" aria-label="Dismiss" onClick={clearUndo}><Icon name="x" size={18} /></button>
+        </div>
+      )}
+    </>
+  );
 }
