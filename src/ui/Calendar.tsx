@@ -76,7 +76,7 @@ export function Calendar({ date }: { date?: string }) {
         {!ready && <p className="muted">Reading your notes…</p>}
         {ready && !note && dueOn.length === 0 && <p className="muted">Nothing on this day.</p>}
         {note && inNote.length === 0 && dueOn.length === 0 && (
-          <p className="muted">The note for this day is there, with no tasks in it. Open it to write.</p>
+          <p className="muted">No tasks in this day’s note.</p>
         )}
       </section>
     </>

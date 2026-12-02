@@ -30,7 +30,10 @@ export function Home() {
   const open = inToday.filter((x) => !x.done);
   const done = inToday.filter((x) => x.done);
   const todays = show === "open" ? open : show === "done" ? done : inToday;
-  const dueToday = tasks.filter((x) => x.due === t && !x.done && x.path !== p);
+  // Today's work is not only what was written in today's note: anything overdue or due today belongs on this card too.
+  const overdue = show === "done" ? [] : tasks.filter((x) => !x.done && x.due && x.due < t && x.path !== p);
+  const dueToday = show === "done" ? [] : tasks.filter((x) => x.due === t && !x.done && x.path !== p);
+  const elsewhere = [...overdue, ...dueToday];
   const carry = useMemo(() => findCarryOver(notes, t), [notes, t]);
   const showCarry = carry && prefs.carryOver === "ask" && prefs.carryDismissed !== t && notes[p] !== undefined;
   const folders = dirs.filter((d) => !d.includes("/"));
@@ -67,13 +70,14 @@ export function Home() {
       <PageHead sub={longDate(t)} title="Home" />
       {(conflicts.length > 0 || showCarry) && (
         <div className="strip">
-          <Icon name="alert" size={16} />
-          <span className="grow striplabel">
-            {conflicts.length > 0 && <b>{conflicts.length} conflict{conflicts.length > 1 ? "s" : ""}</b>}
-            {conflicts.length > 0 && showCarry && " · "}
-            {showCarry && carry && <>{carry.tasks.length} carried</>}
-          </span>
-          {conflicts.length > 0 && <button className="striplink" onClick={() => go({ name: "conflicts" })}>Review ›</button>}
+          <button className="stripgo" onClick={() => (conflicts.length > 0 ? go({ name: "conflicts" }) : setPrefs({ carryDismissed: t }))}>
+            <Icon name="alert" size={16} />
+            <span className="grow striplabel">
+              {conflicts.length > 0 && <b>{conflicts.length} conflict{conflicts.length > 1 ? "s" : ""}</b>}
+              {conflicts.length > 0 && showCarry && " · "}
+              {showCarry && carry && <>{carry.tasks.length} to carry</>}
+            </span>
+          </button>
           {showCarry && carry && (
             <>
               <button className="ib" aria-label="Dismiss" onClick={() => setPrefs({ carryDismissed: t })}><Icon name="x" size={16} /></button>
@@ -98,16 +102,20 @@ export function Home() {
             ))}
           </div>
         )}
-        {notes[p] !== undefined && todays.length === 0 && (
+        {notes[p] !== undefined && todays.length === 0 && elsewhere.length === 0 && (
           <p className="muted">
             {show === "done"
               ? "Nothing finished yet today."
               : show === "open"
-                ? "Nothing left to do in today’s note. Done work is under “Done”."
-                : "Nothing planned yet. Add a task above, or open the note to write."}
+                ? "Nothing left for today. Done work is under “Done”."
+                : "Nothing planned yet. Add a task below, or open the note to write."}
           </p>
         )}
         {todays.map((x) => <TaskRow key={x.id} task={x} source={false} />)}
+        {overdue.length > 0 && <div className="cap">Overdue</div>}
+        {overdue.map((x) => <TaskRow key={x.id} task={x} />)}
+        {dueToday.length > 0 && <div className="cap">Due today</div>}
+        {dueToday.map((x) => <TaskRow key={x.id} task={x} />)}
         <form className="addrow" onSubmit={(e) => { e.preventDefault(); add(); }}>
           <input className="in" placeholder="Add a task to today" value={text} onChange={(e) => setText(e.target.value)} />
           <button className="btn" type="submit">Add</button>
@@ -119,12 +127,6 @@ export function Home() {
         {addErr && <p className="errtext" role="alert">{addErr}</p>}
         {notes[p] && snippet(notes[p], 140) && <p className="muted small">{snippet(notes[p], 140)}</p>}
       </section>
-      {dueToday.length > 0 && (
-        <section className="card stack">
-          <div className="cap">Due today</div>
-          {dueToday.map((x) => <TaskRow key={x.id} task={x} />)}
-        </section>
-      )}
       {pinned.length > 0 && (
         <>
           <div className="cap">Pinned</div>

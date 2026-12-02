@@ -544,3 +544,32 @@ npm run build                       → clean (index 288.64 kB / 94.88 kB gzip; 
 
 Nothing was version-bumped, tagged or released. Evidence: `docs/improvement-evidence/ninth-pass/`.
 
+
+## 13. The tenth pass (2026-12-02): the five tabs, drawn at 390 × 844
+
+The proposal lived in `docs/tab-polish-proposal.html` as mockups beside a screenshot of each tab as it was. Every tab
+was redrawn on one rule — **a thing is a title and one quiet line of facts** — and the phone was measured, not guessed,
+at 390 × 844 in a headless browser before and after each step.
+
+| # | What changed | Where |
+|---|---|---|
+| 1 | **Home is today's list, not a dashboard** — the conflict notice and the carry-over prompt collapse into one strip that names both (`1 conflict · 2 to carry`); the strip itself is the link to the review screen, so the label no longer truncates to `2 carr…`. The Today card now carries overdue and due-today tasks from other notes under an `Overdue` / `Due` cap, because "today's work" is not only what was written in today's note | `src/ui/Home.tsx`, `.strip*` in `styles.css` |
+| 2 | **A task row is a title and one meta line** — the flag, the due date (red when late), the repeat mark and one source link, no chip stack. Factored into a single exported `TaskMeta` so the task list, both board card kinds and Home cannot drift apart again | `src/ui/common.tsx` (`TaskMeta`), used by `TaskRow`, `Board.tsx` |
+| 3 | **Tasks is one control row** — the status switch and the tag chips share a line instead of stacking as two identical-looking rows, and capture moved under the list: the add field is the last thing in the card, the way you would append to a note | `src/ui/Tasks.tsx` (`.filterrow`, `.seg`, `.tagrow`) |
+| 4 | **Nothing floats over a card** — the phone's `+` is gone, since the add field on Tasks is the same capture one tap away; the content clears the tab bar by the bar plus 24 px instead of the bar plus 120 px of dead air at the end of every screen | `src/App.tsx` (`PhoneTabs`), `.content` in `styles.css` |
+| 5 | **Board and Notes read at a glance** — board cards lost their chip stack, the board's control row scrolls sideways as one row and the sort select became a desktop-only control; a note row is now `title · folder · date`, with the folder chip that repeated the pill above it removed (rows are half their old height) | `src/ui/Board.tsx`, `src/ui/Notes.tsx` |
+| 6 | **Calendar can come back** — a `Today` pill appears as soon as you leave this month, and the day card says `No tasks in this day's note` instead of describing its own furniture | `src/ui/Calendar.tsx` |
+
+The phone, measured at 390 × 844: Tasks shows eight rows above the tab bar where it showed three, a board card is 65 px
+tall and the board's control row no longer overflows the width (`scrollWidth` 340 = `clientWidth` 340), and a note row
+is 41 px tall instead of 90.
+
+Gate on the final tree:
+
+```
+npx tsc -p tsconfig.json --noEmit   → clean
+npx vitest run                      → 51 files, 318 tests, all passing
+npm run build                       → clean (index 289.63 kB / 95.28 kB gzip; Editor 519.32 kB / 181.57 kB)
+```
+
+Nothing was version-bumped, tagged or released. Evidence: `docs/improvement-evidence/tenth-pass/`.
