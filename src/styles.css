@@ -112,7 +112,6 @@ input[type=radio]:checked{border-color:var(--acc);box-shadow:inset 0 0 0 4px var
 .striplabel{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .strip .btn{height:32px;padding:0 13px;font-size:13px}
 .strip .ib{width:32px;height:32px}
-.striplink{flex:none;background:none;border:0;padding:0 2px;font-size:13.5px;font-weight:600;color:var(--hiT)}
 .stripgo{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;color:var(--txt);text-align:left}
 .btn.quiet{background:transparent;color:var(--txt);border-color:var(--line);font-weight:500}
 /* folders as rows: the name, the note you were last in, and when */
@@ -158,7 +157,6 @@ input[type=radio]:checked{border-color:var(--acc);box-shadow:inset 0 0 0 4px var
 .solid .tabs{margin:0;padding-bottom:env(safe-area-inset-bottom);height:calc(var(--th) + env(safe-area-inset-bottom))}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:var(--muted);font-size:12px}
 .tabs button.on{color:var(--hiT)}
-.fab{position:fixed;right:20px;bottom:calc(var(--th) + var(--tm) + 28px + env(safe-area-inset-bottom));width:54px;height:54px;border-radius:19px;border:1px solid rgba(255,255,255,.16);background:var(--acc);color:var(--accT);box-shadow:var(--fsh);display:flex;align-items:center;justify-content:center;z-index:11}
 .app:not(.wide)::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(var(--th) + var(--tm) + 26px);pointer-events:none;z-index:9;background:linear-gradient(to top,var(--barfill,var(--float)),transparent)}
 .app:not(.wide) .content{padding-bottom:calc(var(--th) + 24px)} /* the tab bar never covers the last card */
 .scrim{position:fixed;inset:0;background:rgba(5,7,20,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
