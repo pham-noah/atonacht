@@ -1,0 +1,3 @@
+Five tabs, drawn: Home, Tasks, Board, Notes and Calendar each say what they are at a glance instead of stacking controls above the list.
+
+Tasks search understands tag:, due: and is:, and a status switch carries the counts. Board shows one column at a time on a phone, with the others a swipe away. Notes group by day and put pins right after today. Calendar marks days with two dots: tasks due, and a note that exists.
