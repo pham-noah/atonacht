@@ -11,7 +11,7 @@ async function openTaskDialog() {
   window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
   fireEvent.click([...side().querySelectorAll(".navitem")].find((e) => /^All tasks/.test(e.textContent ?? "")) as HTMLElement);
   const title = await screen.findByRole("button", { name: "Send invoice" });
   const row = title.closest(".row") as HTMLElement;

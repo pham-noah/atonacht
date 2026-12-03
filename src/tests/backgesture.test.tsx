@@ -12,7 +12,7 @@ async function boot() {
   window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
 }
 
 beforeEach(() => localStorage.clear());
@@ -29,26 +29,26 @@ describe("the Android back gesture", () => {
     expect(back()).toBe(true); // the app handled it
     await waitFor(() => expect(document.querySelector('[role="dialog"]')).toBeNull());
     // and it did not also navigate away
-    expect(screen.getByText("All tasks", { selector: "h1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "All tasks" })).toBeTruthy();
   });
 
   it("walks back from a detail screen to the one it was opened from", async () => {
     await boot();
     fireEvent.click([...side().querySelectorAll(".navitem")].find((e) => /^All tasks/.test(e.textContent ?? "")) as HTMLElement);
-    await screen.findByText("All tasks", { selector: "h1" });
+    await screen.findByRole("heading", { name: "All tasks" });
     fireEvent.click(document.querySelector(".side button[aria-label='Settings']") ?? [...side().querySelectorAll("button")].pop()!);
     const settings = await screen.findByText("Settings", { selector: "h1" });
     expect(settings).toBeTruthy();
     expect(back()).toBe(true);
-    await waitFor(() => expect(screen.getByText("All tasks", { selector: "h1" })).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("heading", { name: "All tasks" })).toBeTruthy());
   });
 
   it("returns to Home from another tab, then lets the system close the app", async () => {
     await boot();
     fireEvent.click([...side().querySelectorAll(".navitem")].find((e) => /^Board/.test(e.textContent ?? "")) as HTMLElement);
-    await screen.findByText("Board", { selector: "h1" });
+    await screen.findByRole("heading", { name: "All tasks" });
     expect(back()).toBe(true);
-    await waitFor(() => expect(screen.getByText("Today’s note")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Today" })).toBeTruthy());
     expect(back()).toBe(false); // nothing left: the activity is allowed to finish
   });
 });

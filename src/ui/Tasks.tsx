@@ -9,13 +9,14 @@ import { Icon, PageHead, TaskRow } from "./common";
 
 const PAGE = 100; // rows drawn per section before "Show more"
 
-export function Tasks() {
+export function Tasks({ query = "" }: { query?: string }) {
   const { tasks, addTaskToToday } = useStore();
   const { prefs } = usePrefs();
   const [status, setStatus] = useState<"open" | "done">("open");
   const [tag, setTag] = useState<string | null>(null);
   const [text, setText] = useState("");
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(query); // a filter can arrive already on, from the calendar's week line
+  const [pick, setPick] = useState(false); // the tag list, opened from the "+" chip
   const [more, setMore] = useState<Record<string, number>>({}); // extra rows revealed per section
   const day = today();
   // The same search a note takes (tag:, due:, is:), read against the tasks themselves: this screen is where a task
@@ -34,36 +35,54 @@ export function Tasks() {
     <button className="pill" onClick={() => setMore({ ...more, [key]: (more[key] ?? 0) + PAGE })}>Show {Math.min(PAGE, left)} more</button>
   );
   const searching = !!(q.trim() || tag);
+  // What is filtering right now, as chips you can pull off: the row says what the list is, not what it could be.
+  const filters = [...q.matchAll(/(?:^|\s)(tag|in|due|is|has):("[^"]+"|\S+)/gi)].map((m) => ({
+    raw: m[0].trim(),
+    label: `${m[1].toLowerCase()}:${m[2].replace(/"/g, "")}`,
+  }));
+  const drop = (raw: string) => setQ(q.replace(raw, " ").replace(/\s+/g, " ").trim());
+  const filterCount = filters.length + (tag ? 1 : 0);
 
   return (
     <>
-      <PageHead sub={`${open} open across ${new Set(tasks.filter((t) => !t.done).map((t) => t.path)).size} notes`} title="All tasks" />
-      <input
-        className="in"
-        type="search"
-        placeholder="Search tasks — a word, #tag, due:overdue"
-        aria-label="Search tasks"
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-      />
-      {parsed.filtered && <p className="muted small queryhint">{describeQuery(parsed)} · {matched.length} task{matched.length === 1 ? "" : "s"}</p>}
-      {/* One control row: the status switch, then the tags beside it — two rows used to look identical but do different jobs. */}
-      <div className="filterrow">
-        <div className="seg" aria-label="Status">
-          <button aria-pressed={status === "open"} className={status === "open" ? "on" : ""} onClick={() => setStatus("open")}>Open<span className="segcount">{open}</span></button>
-          <button aria-pressed={status === "done"} className={status === "done" ? "on" : ""} onClick={() => setStatus("done")}>Done<span className="segcount">{done.length}</span></button>
-        </div>
-        {tags.length > 0 && (
-          <div className="pillrow scrollrow tagrow">
-            {tags.map((x) => (
-              <button key={x} className={`chip${tag === x ? " on" : ""}`} aria-pressed={tag === x} onClick={() => setTag(tag === x ? null : x)}>
-                #{x}{tag === x && <Icon name="x" size={12} />}
-              </button>
-            ))}
-          </div>
-        )}
+      <PageHead sub={`${open} open · ${new Set(tasks.filter((t) => !t.done).map((t) => t.path)).size} notes`} title="All tasks" />
+      <div className="searchwrap">
+        <Icon name="search" size={16} />
+        <input
+          className="in"
+          type="search"
+          placeholder="Search — tag:, due:, is:"
+          aria-label="Search tasks"
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+        />
+        {filterCount > 0 && <span className="chip hi nfilters">{filterCount} filter{filterCount === 1 ? "" : "s"}</span>}
       </div>
-      <section className="card">
+      {parsed.filtered && <p className="muted small queryhint">{describeQuery(parsed)} · {matched.length} task{matched.length === 1 ? "" : "s"}</p>}
+      <div className="seg segfull" aria-label="Status">
+        <button aria-pressed={status === "open"} className={status === "open" ? "on" : ""} onClick={() => setStatus("open")}>Open<span className="segcount">{open}</span></button>
+        <button aria-pressed={status === "done"} className={status === "done" ? "on" : ""} onClick={() => setStatus("done")}>Done<span className="segcount">{done.length}</span></button>
+      </div>
+      <div className="pillrow scrollrow tagrow filterchips">
+        {tag && <button className="chip on" onClick={() => setTag(null)}>#{tag}<Icon name="x" size={12} /></button>}
+        {filters.map((f) => (
+          <button key={f.raw} className="chip on" onClick={() => drop(f.raw)}>{f.label}<Icon name="x" size={12} /></button>
+        ))}
+        <button className={`chip${pick ? " on" : ""}`} aria-pressed={pick} aria-label="Add a filter" onClick={() => setPick(!pick)}>
+          <Icon name={pick ? "x" : "plus"} size={13} />
+        </button>
+      </div>
+      {pick && (
+        <div className="pillrow scrollrow tagrow">
+          {tags.length === 0 && <span className="muted small">No tags yet.</span>}
+          {tags.map((x) => (
+            <button key={x} className={`chip${tag === x ? " on" : ""}`} aria-pressed={tag === x} onClick={() => { setTag(tag === x ? null : x); setPick(false); }}>
+              #{x}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="tasklist">
         {status === "open" ? (
           sections.map(([title, list]) => list.length > 0 && (
             <div key={title}><div className="cap">{title}{list.length > PAGE && <span className="muted"> · {list.length}</span>}</div>
@@ -78,9 +97,9 @@ export function Tasks() {
           </>
         )}
         {(status === "open" ? open === 0 : done.length === 0) && <p className="muted">{searching ? "Nothing matches this search." : "Nothing here."}</p>}
-      </section>
-      {/* Capture at the end of the list instead of a second bar over the top of it: the + still opens the quick dialog. */}
-      <form className="addrow" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { addTaskToToday(text.trim()); setText(""); } }}>
+      </div>
+      {/* Capture pinned above the tab bar: adding a task stays one thumb away however far the list has scrolled. */}
+      <form className="addrow addbar" onSubmit={(e) => { e.preventDefault(); if (text.trim()) { addTaskToToday(text.trim()); setText(""); } }}>
         <input className="in" placeholder="Add a task to today’s note" value={text} onChange={(e) => setText(e.target.value)} />
         <button className="btn" type="submit">Add</button>
       </form>

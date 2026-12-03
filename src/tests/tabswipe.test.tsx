@@ -12,7 +12,7 @@ async function bootPhone() {
   window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
 }
 
 const swipe = (dx: number, from = content()) => {
@@ -26,13 +26,13 @@ afterEach(cleanup);
 describe("moving between tabs on a phone", () => {
   it("swipes left to the next tab and right back to the previous one", async () => {
     await bootPhone();
-    expect(screen.getByText("Today’s note")).toBeTruthy(); // Home
+    expect(screen.getByRole("button", { name: "Today" })).toBeTruthy(); // Home
 
     swipe(-140); // left: Home -> All tasks
     await waitFor(() => expect(screen.getByText("All tasks", { selector: "h1" })).toBeTruthy());
 
     swipe(140); // right: back to Home
-    await waitFor(() => expect(screen.getByText("Today’s note")).toBeTruthy());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Today" })).toBeTruthy());
   });
 
   it("slides the screen in from the side it came from", async () => {
@@ -45,7 +45,7 @@ describe("moving between tabs on a phone", () => {
   it("leaves a swipe that starts on a task row alone", async () => {
     await bootPhone();
     fireEvent.click([...document.querySelectorAll(".tabs button")].find((b) => /^Tasks$/.test((b.textContent ?? "").trim())) as HTMLElement);
-    await screen.findByText("All tasks", { selector: "h1" });
+    await screen.findByRole("heading", { name: "All tasks" });
     const row = (await waitFor(() => {
       const r = document.querySelector(".row") as HTMLElement | null;
       if (!r) throw new Error("no task row yet");
@@ -53,7 +53,7 @@ describe("moving between tabs on a phone", () => {
     })) as HTMLElement;
     swipe(-140, row); // this belongs to the row (complete / tomorrow), so the tab must not change
     await new Promise((r) => setTimeout(r, 250));
-    expect(screen.getByText("All tasks", { selector: "h1" })).toBeTruthy();
-    expect(screen.queryByText("Board", { selector: "h1" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "All tasks" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Home" })).toBeNull();
   });
 });

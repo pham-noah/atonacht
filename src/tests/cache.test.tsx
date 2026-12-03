@@ -42,7 +42,7 @@ async function start(prefs: Record<string, unknown> = {}) {
   const { noteCache } = await import("../lib/noteCache");
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
   return { read, noteCache };
 }
 

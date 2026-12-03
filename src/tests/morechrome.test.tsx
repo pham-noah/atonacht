@@ -18,7 +18,7 @@ async function boot() {
   window.matchMedia = ((q: string) => ({ matches: !q.includes("min-width: 900px"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
 }
 
 const columns = () => [...document.querySelectorAll(".kcol")] as HTMLElement[];
@@ -34,21 +34,23 @@ describe("the board on a phone", () => {
     fireEvent.click(within(tabsEl).getByRole("button", { name: "Board" }));
     await screen.findByText("Alpha");
 
-    const seg = document.querySelector(".colseg")! as HTMLElement;
+    const seg = document.querySelector(".colpager")! as HTMLElement;
+    // the heading names the column you are reading; the others are dots
+    expect(seg.querySelector(".cptitle")!.textContent).toBe("To do · 6");
     const tabs = within(seg).getAllByRole("button");
-    expect(tabs.map((t) => t.textContent?.replace(/\s+/g, " ").trim())).toEqual(["To do 6", "Doing 0", "Done 0"]);
+    expect(tabs.map((t) => t.getAttribute("aria-label"))).toEqual(["To do", "Doing", "Done"]);
 
     // stacked, only one on screen — six cards were four sideways swipes inside a column before this
     expect(columns()).toHaveLength(3);
     expect(visible()).toHaveLength(1);
     expect(visible()[0].getAttribute("aria-label")).toBe("To do");
 
-    fireEvent.click(within(seg).getByRole("button", { name: /^Done/ }));
+    fireEvent.click(within(seg).getByRole("button", { name: "Done" }));
     expect(visible()).toHaveLength(1);
     expect(visible()[0].getAttribute("aria-label")).toBe("Done");
     // the pressed button is what a screen reader hears: the columns are list items, so they cannot be tab panels
-    expect(within(seg).getByRole("button", { name: /^Done/ }).getAttribute("aria-pressed")).toBe("true");
-    expect(within(seg).getByRole("button", { name: /^To do/ }).getAttribute("aria-pressed")).toBe("false");
+    expect(within(seg).getByRole("button", { name: "Done" }).getAttribute("aria-pressed")).toBe("true");
+    expect(within(seg).getByRole("button", { name: "To do" }).getAttribute("aria-pressed")).toBe("false");
     // jsdom does not apply CSS, so the check is the class the stylesheet keys off
     expect(columns().find((c) => c.getAttribute("aria-label") === "To do")!.className).toContain("hidden");
   });
@@ -120,6 +122,6 @@ describe("tags", () => {
     // the bar names where it goes — and it goes there, instead of walking back through whatever came before
     expect(document.querySelector(".bar .barlabel")!.textContent).toBe("Home");
     fireEvent.click(document.querySelector(".bar .ib")! as HTMLElement);
-    expect(await screen.findByText("Today’s note")).toBeTruthy();
+    expect(await screen.findByText("Home", { selector: "h1" })).toBeTruthy();
   });
 });

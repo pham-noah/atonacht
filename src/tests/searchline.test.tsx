@@ -18,7 +18,7 @@ async function boot(seed: Record<string, string>) {
   window.matchMedia = ((q: string) => ({ matches: !q.includes("min-width: 900px"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
   fireEvent.click([...side().querySelectorAll(".navitem")].find((e) => /^Notes/.test((e.textContent ?? "").trim())) as HTMLElement);
   await waitFor(() => expect(rows().length).toBeGreaterThan(0));
 }

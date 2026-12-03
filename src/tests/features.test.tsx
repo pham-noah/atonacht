@@ -15,7 +15,7 @@ async function boot(extra: Record<string, unknown> = {}) {
   window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
 }
 const openSettings = async (section: RegExp) => {
   fireEvent.click(screen.getAllByRole("button", { name: "Settings" })[0]);
@@ -288,7 +288,7 @@ describe("kanban board: drag and drop", () => {
   const inCol = (name: string, title: string) => within(col(name)).queryByText(title, { selector: "button.ktitle" });
   const openBoard = async () => {
     fireEvent.click(within(document.querySelector(".side") as HTMLElement).getByRole("button", { name: /^Board/ }));
-    await screen.findByRole("heading", { name: "Board" });
+    await screen.findByRole("heading", { name: "All tasks" });
     await waitFor(() => expect(inCol("To do", "Renew bus pass")).toBeTruthy());
   };
 
@@ -388,7 +388,8 @@ describe("kanban board: drag and drop", () => {
     await openBoard();
     const titles = () => within(col("To do")).queryAllByRole("button").filter((b) => b.classList.contains("ktitle")).map((b) => b.textContent!);
     const first = titles();
-    fireEvent.change(screen.getByLabelText("Sort cards by"), { target: { value: "title" } });
+    fireEvent.click(screen.getByRole("button", { name: "Board actions" }));
+    fireEvent.change(await screen.findByLabelText("Sort cards by"), { target: { value: "title" } });
     await waitFor(() => expect(titles()).toEqual([...first].sort((a, b) => a.localeCompare(b))));
     expect(prefs().boardSort).toBe("title");
   });
@@ -404,13 +405,14 @@ describe("project boards: drag and drop", () => {
   async function makeBoard() {
     await boot();
     fireEvent.click(side().getByRole("button", { name: /^Board/ }));
+    fireEvent.click(await screen.findByRole("button", { name: "Board actions" })); // sort, columns, new board live here
     fireEvent.click(await screen.findByRole("button", { name: "+ New board" }));
     fireEvent.change(await screen.findByLabelText("Board name"), { target: { value: "Thesis plan" } });
     fireEvent.click(screen.getByRole("button", { name: "Create board" }));
-    await screen.findByRole("heading", { name: "Thesis plan" });
+    await screen.findByRole("button", { name: "Thesis plan" });
   }
   const addCardTo = async (column: string, text: string) => {
-    fireEvent.click(within(col(column)).getByRole("button", { name: "+ Add a card" }));
+    fireEvent.click(within(col(column)).getByRole("button", { name: `+ Add a card to ${column}` }));
     fireEvent.change(await screen.findByLabelText(`New card in ${column}`), { target: { value: text } });
     fireEvent.click(within(col(column)).getByRole("button", { name: "Add" }));
     await waitFor(() => expect(titles(column)).toContain(text));
@@ -481,7 +483,7 @@ describe("project boards: drag and drop", () => {
     await waitFor(() => expect(titles("Doing")).toEqual(["Collect data"]));
     expect(board()).toContain("- [ ] Collect data\n");
     expect(board()).not.toContain("@done");
-    fireEvent.click(screen.getByRole("tab", { name: "All tasks" }));
+    fireEvent.click(side().getByRole("button", { name: /^Board/ })); // every board reaches the all-tasks board
     await screen.findByRole("listitem", { name: "To do" });
     expect(within(col("To do")).queryByText("Collect data", { selector: "button.ktitle" })).toBeNull();
     fireEvent.click(side().getByRole("button", { name: /^All tasks/ }));
@@ -503,7 +505,8 @@ describe("project boards: drag and drop", () => {
     fireEvent.click(screen.getByRole("button", { name: "+ Add column" }));
     await screen.findByRole("listitem", { name: "Blocked" });
     expect(board()).toContain("## Blocked");
-    fireEvent.click(screen.getByRole("button", { name: "Open as a note" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Board actions" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Open as a note" }));
     fireEvent.click(await screen.findByRole("button", { name: "Edit" }));
     await waitFor(() => expect(document.querySelector(".cm-content")?.textContent).toContain("kanban-plugin"));
   });

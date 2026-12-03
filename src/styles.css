@@ -20,6 +20,11 @@ h1,h2{margin:0}
 .cap:first-child{padding-top:2px}
 .h2{font:500 22px Fraunces,Georgia,serif}
 .ttl{font:500 36px Fraunces,Georgia,serif}
+/* progress: a ring and the count it stands for, together, on one line */
+.progress{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:12.5px;font-variant-numeric:tabular-nums;flex:none}
+.ring{flex:none;display:block}
+/* a heading that opens something keeps its type, not a button's */
+.h2btn{background:none;border:0;padding:0;color:var(--txt);font:inherit;text-align:left}
 /* the month is a label, not a headline: it must not wrap onto two lines and take the whole screen */
 .calttl{font-size:26px;white-space:nowrap;letter-spacing:-0.01em}
 .legend{font-size:11.5px;letter-spacing:.01em;opacity:.75}
@@ -158,7 +163,7 @@ input[type=radio]:checked{border-color:var(--acc);box-shadow:inset 0 0 0 4px var
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:0;background:none;color:var(--muted);font-size:12px}
 .tabs button.on{color:var(--hiT)}
 .app:not(.wide)::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(var(--th) + var(--tm) + 26px);pointer-events:none;z-index:9;background:linear-gradient(to top,var(--barfill,var(--float)),transparent)}
-.app:not(.wide) .content{padding-bottom:calc(var(--th) + 24px)} /* the tab bar never covers the last card */
+.app:not(.wide) .content{padding-bottom:calc(var(--th) + 96px)} /* 96px of clearance: the tab bar never owns the last row */
 .scrim{position:fixed;inset:0;background:rgba(5,7,20,.5);z-index:40;display:flex;align-items:flex-end;justify-content:center}
 .sheet{width:min(520px,calc(100% - 16px));margin:8px;border-radius:32px;padding:10px 18px 20px;display:flex;flex-direction:column;gap:12px;max-height:92%;overflow:auto;background:var(--side);overscroll-behavior:contain}
 .sheetbody{display:flex;flex-direction:column;gap:12px;min-height:0;overflow:auto;overscroll-behavior:contain}
@@ -539,6 +544,10 @@ button,[role=button],.pill,.noterow,.navitem,.setitem{-webkit-user-select:none;u
 .rmain .link{width:100%;font-size:14.5px;line-height:1.35}
 .tmeta{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);min-height:18px}
 .tmeta>*+*::before{content:"·";margin-right:6px;opacity:.55}
+/* the done marker and the flag close the line: a finished row says so, a high-priority one is a shape at the right edge */
+.tmeta .tdone{order:8}
+.tmeta .tflag{order:9;margin-left:auto}
+.tmeta .tflag::before,.tmeta .tdone::before{content:none}
 .tmeta .due{color:var(--muted)}.tmeta .due.over{color:var(--warn);font-weight:500}
 .tmeta .rep{font-variant-numeric:tabular-nums}
 .tmeta .mlink{background:none;border:0;padding:0;font-size:12.5px;color:var(--hiT);max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -565,15 +574,15 @@ button,[role=button],.pill,.noterow,.navitem,.setitem{-webkit-user-select:none;u
 }
 @media (max-width:899px){.status.saved{display:none}}
 
-/* ---------- phone: the page head is a bar, not a poster ----------
-   A 36px serif title, its subtitle, a search field and a chip row ate 58% of the viewport before the first row.
-   On a phone the title sits in bar height with its count beside it, so the list starts where the eye does. */
+/* ---------- phone: the page head is a poster again ----------
+   The proposal draws a 30px serif title with its line underneath, and the list starts below it.
+   Squeezing the title into the bar saved 40px and made every screen look like a settings page. */
 @media (max-width:899px){
-  .pagehead{align-items:center;min-height:40px;margin-bottom:4px}
-  .pagehead>div:first-child{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
-  .pagehead .ttl{order:1;font-size:19px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
-  .pagehead>div:first-child>.muted{order:2;font-size:12px;line-height:1.2}
-  .pagehead-r{gap:6px}
+  .pagehead{align-items:flex-end;min-height:0;margin:2px 0 6px}
+  .pagehead>div:first-child{display:block}
+  .pagehead .ttl{font-size:30px;line-height:1.12;letter-spacing:-.015em}
+  .pagehead .phsub{font-size:13px;margin-top:3px}
+  .pagehead-r{gap:6px;padding-bottom:3px}
   .bartitle.dup{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 }
 /* A quoted opener is drawn as a quote, not with its marker. */
@@ -634,3 +643,93 @@ body:has(.kghost){cursor:grabbing}
   .kadd{flex:0 0 auto;width:100%}
   .colseg{display:flex}
 }
+/* ---------- tasks: what is filtering, and one field that never scrolls away ---------- */
+.searchwrap{position:relative;display:flex;align-items:center}
+.searchwrap>svg{position:absolute;left:14px;color:var(--muted);pointer-events:none}
+.searchwrap .in{padding-left:40px;padding-right:104px}
+.nfilters{position:absolute;right:8px;pointer-events:none}
+/* the status switch owns the row: it is the one control that changes what the list is */
+.segfull{width:100%}
+.segfull button{flex:1}
+.filterchips{padding-top:0}
+/* rows sit on the page, not inside a panel: on this screen the list is the page */
+.tasklist{display:flex;flex-direction:column}
+@media (max-width:899px){
+  /* the capture field rides above the tab bar, so adding a task never means scrolling to the end */
+  .addbar{position:fixed;left:50%;transform:translateX(-50%);width:min(100% - 24px,640px);bottom:calc(var(--th) + var(--tm) + 10px);z-index:8;background:var(--float);box-shadow:var(--sh);backdrop-filter:var(--blur);-webkit-backdrop-filter:var(--blur)}
+  .content:has(.addbar){padding-bottom:calc(var(--th) + 88px)}
+}
+
+/* ---------- board: a title that opens, one column at a time, a card that is one line ---------- */
+.h1btn{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:0;color:var(--txt);font:inherit;text-align:left}
+.h1btn svg{color:var(--muted);margin-top:7px;flex:none}
+/* the column you are reading is a page: its name in caps, its neighbours as dots */
+.colpager{display:flex;align-items:center;gap:10px;margin:2px 0 0}
+.cptitle{display:flex;align-items:baseline;gap:8px;min-width:0;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--muted)}
+.cptitle .n{font-size:12px;letter-spacing:0;color:var(--txt);opacity:.7}
+.dots{display:flex;align-items:center;margin-left:auto}
+.dot{width:32px;height:44px;min-height:0;padding:0;border:0;background:none;display:grid;place-items:center}
+.dot::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--line);transition:width .18s ease,background .18s ease}
+.dot.on::before{width:20px;border-radius:4px;background:var(--acc)}
+.khead{padding:0 2px 6px}
+.kcount{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.kcard{display:flex;align-items:flex-start;gap:10px}
+.kmain{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1;align-self:stretch} /* stretch, or the meta line shrink-wraps and the flag stops reaching the edge */
+/* a grip for pen and mouse; a thumb long-presses instead, so it is not drawn there */
+.kgrip{flex:none;width:10px;height:18px;margin-top:4px;position:relative;opacity:.45;color:var(--fg)}
+.addcard{width:100%;text-align:left;background:none;border:0;color:var(--muted);padding:10px 2px;font-size:13.5px;min-height:44px}
+.picklist{display:flex;flex-direction:column}
+.pickrow{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:var(--txt);font:inherit;text-align:left;border-radius:0}
+.pickrow.on{color:var(--acc)}
+@media (max-width:899px){
+  .khead{display:none}
+}
+
+/* the board breathes less: a column starts right under its dots */
+.board{margin-top:2px}
+.kbody{gap:6px}
+.kcard{padding:9px 12px}
+@media (max-width:899px){ .kcol{padding-top:0} }
+
+/* ---------- notes: a folder picker, caps for headings, a row that is a title, an age and one line ---------- */
+.pickers{display:flex;gap:8px;margin:0 0 6px}
+.pickers .in{flex:1;min-width:0;min-height:40px}
+.notelist{display:flex;flex-direction:column;padding:0 0 8px}
+.notelist .cap{margin:14px 0 2px}
+.noterow{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:baseline;padding:11px 2px;border-bottom:1px solid var(--line);text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:var(--txt);min-height:52px}
+.noterow .nt{display:flex;align-items:center;gap:6px;font:500 17px Fraunces,Georgia,serif;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.noterow .pin{font-size:11px;color:var(--acc)}
+.noterow .when{font-variant-numeric:tabular-nums;white-space:nowrap}
+.noterow .snip{grid-column:1 / -1;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* the dashed row is where the note will be written, so the folder is stated in the row, not in a dialog */
+.newnote{width:100%;margin-top:12px;min-height:48px;border:1px dashed var(--line);border-radius:12px;background:none;color:var(--muted);font:inherit;font-size:14px;text-align:left;padding:0 14px}
+.newnote:hover{color:var(--txt);border-color:var(--acc)}
+
+/* ---------- calendar: today is a ring, the day you picked is filled, two dots two meanings ---------- */
+.d.today{box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--acc);font-weight:600}
+.d.today::after{background:var(--acc)}
+/* a hollow dot is a note that exists; a filled one is work that is due */
+.d.n::after{background:none;border:1px solid var(--muted)}
+.d.on.o::after,.d.on.n::after{background:var(--accT);border-color:var(--accT)}
+.d.on.today{box-shadow:none}
+/* one line of week context, and a way into Tasks */
+.weekline{display:flex;align-items:center;gap:6px;margin:6px 0 2px;background:none;border:0;padding:2px 0;min-height:32px;color:var(--muted);font:inherit;font-size:12.5px}
+.weekline .sep{opacity:.5}
+.weekline:hover{color:var(--txt)}
+
+/* a three-way switch small enough to sit beside a heading without owning the row */
+.seg.mini{width:auto;flex:none;border-radius:9px}
+.seg.mini button{flex:none;min-height:28px;padding:0 8px;font-size:11.5px;border-radius:7px}
+
+/* a filter that behaves like a footnote: there, quiet, and never in the way of the count */
+.segtext{display:flex;gap:14px;margin:-2px 0 2px}
+.segtext button{border:0;background:none;padding:2px 0;font-size:12px;color:var(--muted);cursor:pointer}
+.segtext button.on{color:var(--acc);font-weight:600}
+
+/* the grip is the affordance: visible enough to invite a drag, quiet enough not to be a button */
+.kgrip{width:10px;min-height:18px;position:relative;opacity:.45;flex:none}
+.kgrip::before,.kgrip::after,.kgrip span{content:""}
+.kgrip::before{content:"";position:absolute;left:0;top:5px;width:10px;height:1.5px;border-radius:1px;background:currentColor;box-shadow:0 4px 0 currentColor,0 8px 0 currentColor}
+.kcard:hover .kgrip{opacity:.8}
+/* what the other columns hold, beside their dots */
+.cpnote{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

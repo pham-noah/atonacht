@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { MONTHS, longDate, pad, parseDate, shortLongDate, today } from "../lib/dates";
+import { MONTHS, addDays, longDate, pad, parseDate, shortLongDate, today } from "../lib/dates";
 import { useWide } from "../useWide";
 import { dailyPath } from "../lib/daily";
 import { snippet } from "../lib/markdown";
@@ -31,6 +31,7 @@ export function Calendar({ date }: { date?: string }) {
   const inNote = tasks.filter((t) => t.path === dayPath);
   const dueOn = tasks.filter((t) => t.due === sel && t.path !== dayPath);
 
+  const t = today();
   const openIn = new Set(tasks.filter((t) => !t.done).map((t) => t.path));
   const dueDays = new Set(tasks.filter((t) => !t.done && t.due).map((t) => t.due!));
 
@@ -40,13 +41,23 @@ export function Calendar({ date }: { date?: string }) {
     const key = `${view.y}-${pad(view.m + 1)}-${pad(d)}`;
     const open = dueDays.has(key) || openIn.has(dailyPath(key));
     const has = notes[dailyPath(key)] !== undefined;
+    // Filled is "tasks due", hollow is "a note exists": two dots, two meanings, no legend needed.
     cells.push(
-      <button key={key} className={`d${key === sel ? " on" : ""}${open ? " o" : has ? " n" : ""}`} onClick={() => setSel(key)} aria-label={longDate(key)} aria-pressed={key === sel}>{d}</button>,
+      <button
+        key={key}
+        className={`d${key === sel ? " on" : ""}${key === t && t !== sel ? " today" : ""}${open ? " o" : has ? " n" : ""}`}
+        onClick={() => setSel(key)}
+        aria-label={longDate(key)}
+        aria-pressed={key === sel}
+      >{d}</button>,
     );
   }
 
-  const t = today();
   const onToday = view.y === Number(t.slice(0, 4)) && view.m === Number(t.slice(5, 7)) - 1;
+  // One line of week context, and it is a way in: the count is a button into Tasks with the filter already on.
+  const weekEnd = addDays(t, 7);
+  const dueThisWeek = tasks.filter((x) => !x.done && x.due && x.due >= t && x.due < weekEnd).length;
+  const overdue = tasks.filter((x) => !x.done && x.due && x.due < t).length;
 
   return (
     <>
@@ -62,22 +73,26 @@ export function Calendar({ date }: { date?: string }) {
         {(mon ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]).map((x) => <b key={x}>{x}</b>)}
         {cells}
       </div>
-      <p className="muted small legend">Blue dot: open tasks due. Grey dot: a daily note exists.</p>
-      <section className="card stack">
-        <div className="rowhead"><h2 className="h2 dayttl grow">{wide ? longDate(sel) : shortLongDate(sel)}</h2>
-          <button className="btn" onClick={async () => go({ name: "editor", path: await openDaily(sel) })}>{note ? "Open note" : "Create note"}</button>
+      {(dueThisWeek > 0 || overdue > 0) && (
+        <button className="weekline" onClick={() => go({ name: "tasks", query: overdue > 0 ? "due:overdue" : "due:week" })}>
+          {dueThisWeek > 0 && <>{dueThisWeek} due this week</>}
+          {dueThisWeek > 0 && overdue > 0 && <span className="sep">·</span>}
+          {overdue > 0 && <>{overdue} overdue</>}
+        </button>
+      )}
+      <section className="stack">
+        <div className="rowhead">
+          <span className="cap grow">{wide ? longDate(sel) : shortLongDate(sel)}</span>
+          {note && <button className="pill" onClick={async () => go({ name: "editor", path: await openDaily(sel) })}>Open note</button>}
         </div>
-        {note && snippet(note, 160) && <p className="muted">{snippet(note, 160)}</p>}
-        {inNote.length > 0 && <div className="cap">Tasks in this note</div>}
-        {inNote.map((t) => <TaskRow key={t.id} task={t} source={false} />)}
-        {dueOn.length > 0 && <div className="cap">{inNote.length ? "Also due" : "Due"}</div>}
-        {dueOn.map((t) => <TaskRow key={t.id} task={t} />)}
+        {inNote.map((x) => <TaskRow key={x.id} task={x} source={false} />)}
+        {dueOn.map((x) => <TaskRow key={x.id} task={x} />)}
         {/* while the folder is still being read, "nothing on this day" would be a lie that flashes on screen */}
         {!ready && <p className="muted">Reading your notes…</p>}
-        {ready && !note && dueOn.length === 0 && <p className="muted">Nothing on this day.</p>}
-        {note && inNote.length === 0 && dueOn.length === 0 && (
-          <p className="muted">No tasks in this day’s note.</p>
-        )}
+        <button className="newnote" onClick={async () => go({ name: "editor", path: await openDaily(sel) })}>
+          + Add a task on {wide ? longDate(sel) : shortLongDate(sel)}
+        </button>
+        {note && snippet(note, 160) && <p className="muted small">{snippet(note, 160)}</p>}
       </section>
     </>
   );

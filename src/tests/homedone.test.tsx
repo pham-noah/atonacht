@@ -16,7 +16,7 @@ async function boot() {
   window.matchMedia = ((q: string) => ({ matches: !q.includes("min-width: 900px"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
 }
 
 beforeEach(() => localStorage.clear());
@@ -41,7 +41,7 @@ describe("today on Home", () => {
 
   it("opens a note to be read, with editing one tap away", async () => {
     await boot();
-    fireEvent.click(await screen.findByRole("button", { name: "Open note" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Today" }));
     // preview is the state you land in, so the toggle offers Edit
     expect(await screen.findByRole("button", { name: "Edit" })).toBeTruthy();
     expect(document.querySelector("textarea.page")).toBeNull();

@@ -34,6 +34,8 @@ const PATHS: Record<string, string> = {
   link: "M9 15l6-6M10.5 6.5l1.8-1.8a4 4 0 0 1 5.6 5.6l-1.8 1.8M13.5 17.5l-1.8 1.8a4 4 0 0 1-5.6-5.6l1.8-1.8",
   clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2",
   menu: "M4 7h16M4 12h16M4 17h16",
+  down: "M6 9l6 6 6-6",
+  more: "M6 12h.01M12 12h.01M18 12h.01",
 };
 export const Icon = ({ name, size = 22 }: { name: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -112,15 +114,33 @@ export function Modal({ title, onClose, children, footer }: { title: string; onC
   );
 }
 
-export const PageHead = ({ sub, title, right }: { sub?: string; title: string; right?: ReactNode }) => (
+export const PageHead = ({ sub, title, right }: { sub?: string; title: ReactNode; right?: ReactNode }) => (
   <div className="pagehead">
-    <div>
-      {sub && <div className="muted">{sub}</div>}
+    <div className="phmain">
       <h1 className="ttl">{title}</h1>
+      {sub && <div className="phsub muted">{sub}</div>}
     </div>
     {right && <div className="pagehead-r">{right}</div>}
   </div>
 );
+
+/** Progress as a ring: how much of today is done, next to the count it stands for. */
+export const Ring = ({ done, total, size = 28 }: { done: number; total: number; size?: number }) => {
+  const r = (size - 4) / 2;
+  const c = 2 * Math.PI * r;
+  const p = total ? done / total : 0;
+  return (
+    <svg className="ring" width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--line)" strokeWidth="3" />
+      {p > 0 && (
+        <circle
+          cx={size / 2} cy={size / 2} r={r} fill="none" stroke="var(--acc)" strokeWidth="3" strokeLinecap="round"
+          strokeDasharray={`${c * p} ${c}`} transform={`rotate(-90 ${size / 2} ${size / 2})`}
+        />
+      )}
+    </svg>
+  );
+};
 
 export const BackBar = ({ label, sub, right, onBack, dup }: { label?: string; sub?: string; right?: ReactNode; onBack?: () => void; dup?: boolean }) => {
   const nav = useNav();
@@ -146,9 +166,6 @@ export const TaskMeta = ({ task, source = true, overdue }: { task: Task; source?
   const over = overdue ?? (!task.done && !!task.due && task.due < today());
   return (
     <span className="tmeta">
-      {task.priority === "high" && (
-        <svg className="tflag" viewBox="0 0 24 24" fill="currentColor" aria-label="High priority"><path d="M6 3v18l6-4 6 4V3z" /></svg>
-      )}
       {task.due && <span className={over ? "due over" : "due"}>{shortDate(task.due)}{task.at ? `, ${atLabel(task.at)}` : ""}</span>}
       {task.repeat && <span className="rep">↻ {task.repeat}</span>}
       {source && (
@@ -157,6 +174,10 @@ export const TaskMeta = ({ task, source = true, overdue }: { task: Task; source?
             ? (dateOfDaily(task.path) === task.due ? "Daily" : `Daily · ${shortDate(dateOfDaily(task.path))}`)
             : task.path.split("/").pop()!.replace(/\.md$/, "")}
         </button>
+      )}
+      {task.done && <span className="tdone">done</span>}
+      {task.priority === "high" && (
+        <svg className="tflag" viewBox="0 0 24 24" fill="currentColor" aria-label="High priority"><path d="M6 3v18l6-4 6 4V3z" /></svg>
       )}
     </span>
   );

@@ -49,7 +49,7 @@ const FULLSCREEN = ["editor", "settings", "conflicts", "weekly", "library", "tra
 function Screen({ route }: { route: Route }) {
   switch (route.name) {
     case "home": return <Home />;
-    case "tasks": return <Tasks />;
+    case "tasks": return <Tasks key={route.query ?? ""} query={route.query} />;
     case "board": return <Board path={route.path} />;
     case "notes": return <Notes key={`${route.folder}|${route.query}`} folder={route.folder} query={route.query} />;
     case "calendar": return <Calendar date={route.date} />;

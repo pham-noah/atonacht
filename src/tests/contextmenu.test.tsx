@@ -28,7 +28,7 @@ async function boot() {
   window.matchMedia = ((q: string) => ({ matches: true, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
 }
 
 const rightClick = (el: HTMLElement) => fireEvent.contextMenu(el, { clientX: 200, clientY: 300, button: 2 });

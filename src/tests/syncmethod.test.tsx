@@ -10,7 +10,7 @@ async function boot(method?: "syncthing" | "github" | "both" | "none") {
   window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
   document.querySelector(".brandbtn")?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   const gear = await screen.findByRole("button", { name: "Settings" });
   fireEvent.click(gear);

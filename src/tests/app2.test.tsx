@@ -16,7 +16,7 @@ describe("Atonacht app: pins, templates, weekly review", () => {
   it("stamps @done, pins a note, adds templates and runs the weekly review", { timeout: 30000 }, async () => {
     const { default: App } = await import("../App");
     render(<App />);
-    await screen.findByText("Today’s note");
+    await screen.findByText("Home", { selector: "h1" });
 
     // quick add, then check it off: the file gets @done(date)
     fireEvent.change(screen.getByPlaceholderText("Add a task to today"), { target: { value: "Write tests" } });
@@ -56,7 +56,7 @@ describe("Atonacht app: pins, templates, weekly review", () => {
     await screen.findByText("Plan next week", { selector: "h1" });
     expect(screen.getByText("Send invoice")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Finish review" }));
-    await screen.findByText("Today’s note");
+    await screen.findByText("Home", { selector: "h1" });
     const review = Object.entries(files()).find(([p]) => p.startsWith("Weekly reviews/"));
     expect(review?.[1].content).toContain("## Done (1)");
     expect(review?.[1].content).toContain("- Write tests");

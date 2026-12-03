@@ -16,7 +16,7 @@ describe("file management", () => {
   it("renames and moves a note, renames and deletes a folder, restores from the trash", async () => {
     const { default: App } = await import("../App");
     render(<App />);
-    await screen.findByText("Today’s note");
+    await screen.findByText("Home", { selector: "h1" });
 
     // rename + move a note from the editor
     fireEvent.click(side().getAllByRole("button", { name: /^Notes$/ })[0]);

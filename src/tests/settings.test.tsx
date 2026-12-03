@@ -14,7 +14,7 @@ describe("Settings pages change how the app behaves", () => {
   it("default due date, carry-over mode, daily folder, density and reminders", async () => {
     const { default: App } = await import("../App");
     render(<App />);
-    await screen.findByText("Today’s note");
+    await screen.findByText("Home", { selector: "h1" });
     fireEvent.click(screen.getAllByRole("button", { name: "Settings" })[0]);
 
     // Tasks: new tasks get a default due date; carry over automatically
@@ -48,7 +48,7 @@ describe("Settings pages change how the app behaves", () => {
 
     // Back to Home: today's note is created in the new folder, and the quick-add uses the default due date
     fireEvent.click(screen.getAllByRole("button", { name: "Back" })[0]);
-    await screen.findByText("Today’s note");
+    await screen.findByText("Home", { selector: "h1" });
     await waitFor(() => expect(Object.keys(files()).some((p) => /^Journal\/\d{4}-\d{2}-\d{2}\.md$/.test(p))).toBe(true));
     fireEvent.change(screen.getByPlaceholderText("Add a task to today"), { target: { value: "Dated by default" } });
     fireEvent.click(screen.getAllByRole("button", { name: "Add" })[0]);

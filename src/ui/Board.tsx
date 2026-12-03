@@ -7,22 +7,24 @@ import { Task, parseTaskLine } from "../lib/tasks";
 import { useNav } from "../nav";
 import { usePrefs } from "../prefs";
 import { useActions, useStore } from "../store";
-import { Modal, PageHead, TaskDialog, TaskMeta } from "./common";
+import { Icon, Modal, PageHead, TaskDialog, TaskMeta } from "./common";
 import { Source, useBoardDnd } from "./useBoardDnd";
-import { composing } from "../lib/keys";
 import { useWide } from "../useWide";
 
 const PAGE = 60; // cards drawn per column before "Show more"
+
+/** How each sort reads in the header line, so the order is stated once instead of in a select. */
+const SORTS: [BoardSort, string][] = [
+  ["urgency", "priority, then due date"],
+  ["due", "due date"],
+  ["note", "order in notes"],
+  ["title", "A to Z"],
+];
 
 type DragHandlers = Pick<ReturnType<typeof useBoardDnd>, "pointerDown" | "keyDown">;
 
 /** Spoken to screen readers while a card is moved with the keyboard. */
 const Live = ({ text }: { text: string }) => <div className="sr-only" role="status" aria-live="polite">{text}</div>;
-
-const Hint = () => {
-  const touch = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
-  return <p className="muted small kdhint">{touch ? "Press and hold a card, then drag it." : "Drag a card to move it. With a keyboard, focus a card and press Space, then the arrow keys."}</p>;
-};
 
 // ---------------------------------------------------------------------------------------------------------------------
 // All-tasks board: columns come from each task's @status. Cards are sorted automatically.
@@ -40,39 +42,31 @@ const Card = memo(function Card({ task, col, index, dragging, pointerDown, keyDo
       onKeyDown={(e) => keyDown(e, col, index)}
       onContextMenu={(e) => e.preventDefault()}
     >
-      <button className="link ktitle" onClick={() => setEdit(true)}>{task.title}</button>
-      <TaskMeta task={task} />
+      <span className="kgrip" aria-hidden="true" />
+      <div className="kmain">
+        <button className="link ktitle" onClick={() => setEdit(true)}>{task.title}</button>
+        <TaskMeta task={task} />
+      </div>
       {edit && <TaskDialog task={task} onClose={() => setEdit(false)} />}
     </article>
   );
 });
 
-function GlobalBoard() {
+function GlobalBoard({ tag }: { tag: string | null }) {
   const { tasks: all, boards } = useStore();
   const tasks = useMemo(() => all.filter((t) => !boards.includes(t.path)), [all, boards]); // cards in project boards are managed there
   const { moveTask } = useActions();
-  const { prefs, setPrefs } = usePrefs();
-  const [tag, setTag] = useState<string | null>(null);
+  const { prefs } = usePrefs();
   const [more, setMore] = useState<Record<string, number>>({});
   const wide = useWide();
   // On a phone the columns are stacked, so this says which one you are reading; drag between columns is
   // impossible once only one is on screen, but the card dialog's "Board column" does the same job without a gesture.
   const [only, setOnly] = useState<string | null>(null);
-  const [newColOpen, setNewColOpen] = useState(false);
-  const [colName, setColName] = useState("");
   const columns = useMemo(() => columnsFor(prefs.kanbanColumns), [prefs.kanbanColumns]);
   const doneSince = prefs.doneDays > 0 ? addDays(today(), -prefs.doneDays) : undefined;
   const board = useMemo(() => buildBoard(tasks, columns, { tag, doneSince, sort: prefs.boardSort }), [tasks, columns, tag, doneSince, prefs.boardSort]);
-  const shownCol = only ?? board[0]?.column.id ?? null;
-  const tags = useMemo(() => [...new Set(tasks.flatMap((t) => t.tags))].sort(), [tasks]);
-  // The field and its button both add the column; the Enter path asks that the key is not an IME candidate confirm.
-  const addColumn = () => {
-    const name = colName.trim();
-    if (!name) return;
-    setPrefs({ kanbanColumns: [...new Set([...prefs.kanbanColumns, name])] });
-    setColName("");
-    setNewColOpen(false);
-  };
+  const shown = board.find(({ column }) => column.id === only) ?? board[0];
+  const shownCol = shown?.column.id ?? null;
 
   const dnd = useBoardDnd({
     positional: false,
@@ -87,72 +81,39 @@ function GlobalBoard() {
 
   return (
     <>
-      <div className="pills boardbar scrollrow">
-        {tags.length > 0 && (
-          <>
-            <button className={`pill${tag === null ? " on" : ""}`} onClick={() => setTag(null)}>All</button>
-            {tags.map((x) => <button key={x} className={`pill${tag === x ? " on" : ""}`} onClick={() => setTag(tag === x ? null : x)}>#{x}</button>)}
-          </>
-        )}
-        <button className="pill" onClick={() => setNewColOpen(true)}>+ Column</button>
-        <label className="movesel">
-          <span className="muted small">Sort cards by</span>
-          <select aria-label="Sort cards by" value={prefs.boardSort} onChange={(e) => setPrefs({ boardSort: e.target.value as BoardSort })}>
-            <option value="urgency">Priority, then due</option><option value="due">Due date</option><option value="note">Order in notes</option><option value="title">A to Z</option>
-          </select>
-        </label>
-      </div>
-      <Hint />
+      {/* One column heading and its dots: on a phone the column you are reading is a page, not a bar of tabs. */}
       {!wide && board.length > 1 && (
-        <div className="colseg" role="group" aria-label="Columns">
-          {board.map(({ column, tasks: list }) => {
-            const on = shownCol === column.id;
-            return (
-              <button key={column.id} aria-pressed={on} className={on ? "on" : ""} onClick={() => setOnly(column.id)}>
-                {column.title} <span className="n">{list.length}</span>
-              </button>
-            );
-          })}
+        <div className="colpager">
+          <span className="cptitle">{shown?.column.title}<span className="n"> · {shown?.tasks.length ?? 0}</span></span>
+          <div className="dots" role="group" aria-label="Columns">
+            {board.map(({ column }) => (
+              <button key={column.id} className={`dot${shownCol === column.id ? " on" : ""}`} aria-label={column.title} aria-pressed={shownCol === column.id} onClick={() => setOnly(column.id)} />
+            ))}
+          </div>
+          {/* the dots say a swipe exists; this says what you would find, so the pager is not a mystery */}
+          <span className="cpnote">swipe · {board.filter(({ column }) => column.id !== shownCol).map(({ column, tasks: l }) => `${column.title} ${l.length}`).join(" · ")}</span>
         </div>
       )}
       <div className="board" role="list">
         {board.map(({ column, tasks: list }, ci) => {
-          const shown = list.slice(0, PAGE + (more[column.id] ?? 0));
+          const draw = list.slice(0, PAGE + (more[column.id] ?? 0));
           return (
             <section key={column.id} role="listitem" aria-label={column.title} data-col-drop={ci} className={`kcol${!wide && shownCol !== column.id ? " hidden" : ""}${dnd.over?.col === ci && dnd.drag ? " over" : ""}`}>
-              <header className="khead"><h2 className="h2 grow">{column.title}</h2><span className="chip">{list.length}</span></header>
+              <header className="khead"><span className="cap grow">{column.title}</span><span className="kcount">{list.length}</span></header>
               <div className="kbody">
-                {shown.map((t, i) => (
+                {draw.map((t, i) => (
                   <div className="kcardwrap" key={t.id}>
                     <Card task={t} col={ci} index={i} dragging={dnd.drag?.col === ci && dnd.drag.card === i} pointerDown={dnd.pointerDown} keyDown={dnd.keyDown} />
                   </div>
                 ))}
                 {list.length === 0 && <p className="muted small kempty">{column.kind === "done" ? "Finished tasks show up here." : "Nothing here."}</p>}
               </div>
-              {list.length > shown.length && <button className="pill" onClick={() => setMore({ ...more, [column.id]: (more[column.id] ?? 0) + PAGE })}>Show more</button>}
+              {list.length > draw.length && <button className="pill" onClick={() => setMore({ ...more, [column.id]: (more[column.id] ?? 0) + PAGE })}>Show more</button>}
             </section>
           );
         })}
       </div>
       <Live text={dnd.say} />
-      {newColOpen && (
-        <Modal
-          title="New column"
-          onClose={() => setNewColOpen(false)}
-          footer={
-            <div className="btnrow">
-              <button className="pill" onClick={() => setNewColOpen(false)}>Cancel</button>
-              <button className="btn" disabled={!colName.trim()} onClick={addColumn}>Add column</button>
-            </div>
-          }
-        >
-          <label className="field"><span>Name</span>
-            <input className="in titlein" autoFocus value={colName} onChange={(e) => setColName(e.target.value)} placeholder="In review" aria-label="New column name"
-              onKeyDown={(e) => { if (e.key === "Enter" && !composing(e)) { e.preventDefault(); addColumn(); } }} />
-          </label>
-          <p className="muted small">Columns sit between To do and Done. A task is in a column when its note says <span className="mono">@status(name)</span>.</p>
-        </Modal>
-      )}
     </>
   );
 }
@@ -164,7 +125,6 @@ function GlobalBoard() {
 function ProjectBoard({ path }: { path: string }) {
   const { notes, edit } = useStore();
   const { prefs } = usePrefs();
-  const { go } = useNav();
   const content = notes[path] ?? "";
   const board = useMemo(() => parseBoard(content), [content]);
   const ops: BoardOps = { today: today(), repeatFrom: prefs.repeatFrom };
@@ -189,11 +149,10 @@ function ProjectBoard({ path }: { path: string }) {
 
   return (
     <>
-      <Hint />
       <div className="board" role="list">
         {board.columns.map((col, ci) => (
           <section key={`${ci}-${col.title}`} role="listitem" aria-label={col.title} data-col-drop={ci} className={`kcol${line?.col === ci ? " over" : ""}`}>
-            <header className="khead"><h2 className="h2 grow">{col.title}</h2><span className="chip">{col.cards.length}</span></header>
+            <header className="khead"><span className="cap grow">{col.title}</span><span className="kcount">{col.cards.length}</span></header>
             <div className="kbody">
             {col.cards.map((card, i) => {
               const t = parseTaskLine("", 0, `- [ ] ${card.text}`);
@@ -209,8 +168,11 @@ function ProjectBoard({ path }: { path: string }) {
                     onKeyDown={(e) => dnd.keyDown(e, ci, i)}
                     onContextMenu={(e) => e.preventDefault()}
                   >
-                    <button className="link ktitle" onClick={() => setEditing({ col: ci, card: i })}>{t?.title ?? card.text}</button>
-                    {t && <TaskMeta task={t} source={false} overdue={!!t.due && !card.done && t.due < today()} />}
+                    <span className="kgrip" aria-hidden="true" />
+                    <div className="kmain">
+                      <button className="link ktitle" onClick={() => setEditing({ col: ci, card: i })}>{t?.title ?? card.text}</button>
+                      {t && <TaskMeta task={t} source={false} overdue={!!t.due && !card.done && t.due < today()} />}
+                    </div>
                   </article>
                 </div>
               );
@@ -224,7 +186,7 @@ function ProjectBoard({ path }: { path: string }) {
                 <button className="btn" type="submit">Add</button>
               </form>
             ) : (
-              <button className="pill" onClick={() => { setText(""); setAdding(ci); }}>+ Add a card</button>
+              <button className="addcard" onClick={() => { setText(""); setAdding(ci); }}>+ Add a card to {col.title}</button>
             )}
           </section>
         ))}
@@ -234,7 +196,6 @@ function ProjectBoard({ path }: { path: string }) {
         </form>
       </div>
       <Live text={dnd.say} />
-      <div className="btnrow start"><button className="pill" onClick={() => go({ name: "editor", path })}>Open as a note</button></div>
       {editing && board.columns[editing.col]?.cards[editing.card] && (
         <EditCard
           text={board.columns[editing.col].cards[editing.card].text}
@@ -287,20 +248,81 @@ function NewBoardDialog({ onClose, onCreate }: { onClose: () => void; onCreate: 
 export function Board({ path }: { path?: string }) {
   const { boards, tasks, notes } = useStore();
   const { go } = useNav();
+  const { prefs, setPrefs } = usePrefs();
   const [creating, setCreating] = useState(false);
+  const [picking, setPicking] = useState(false); // the board list, opened from the title
+  const [menu, setMenu] = useState(false); // sort, a new column, a new board: done once a month
+  const [colName, setColName] = useState("");
+  const [tag, setTag] = useState<string | null>(null);
   const project = path && boards.includes(path) ? path : undefined;
   const open = tasks.filter((t) => !t.done && !boards.includes(t.path)).length;
   const cards = project ? parseBoard(notes[project]).columns.reduce((n, c) => n + c.cards.length, 0) : 0;
+  const title = project ? boardTitle(project) : "All tasks";
+  const sortLabel = SORTS.find(([v]) => v === prefs.boardSort)?.[1] ?? SORTS[0][1];
+  const tags = [...new Set(tasks.flatMap((t) => t.tags))].sort();
+  const addColumn = () => {
+    const name = colName.trim();
+    if (!name) return;
+    setPrefs({ kanbanColumns: [...new Set([...prefs.kanbanColumns, name])] });
+    setColName("");
+    setMenu(false);
+  };
 
   return (
     <>
-      <PageHead sub={project ? plural(cards, "card") : `${open} open`} title={project ? boardTitle(project) : "Board"} />
-      <div className="pills" role="tablist" aria-label="Boards">
-        <button role="tab" aria-selected={!project} className={`pill${!project ? " on" : ""}`} onClick={() => go({ name: "board" })}>All tasks</button>
-        {boards.map((b) => <button key={b} role="tab" aria-selected={b === project} className={`pill${b === project ? " on" : ""}`} onClick={() => go({ name: "board", path: b })}>{boardTitle(b)}</button>)}
-        <button className="pill" onClick={() => setCreating(true)}>+ New board</button>
-      </div>
-      {project ? <ProjectBoard key={project} path={project} /> : <GlobalBoard />}
+      {/* The board is the title: opening it picks a board, and the ⋯ beside it holds the three actions that are
+          not worth a row each. */}
+      <PageHead
+        sub={project ? `${plural(cards, "card")} · ${sortLabel}` : sortLabel}
+        title={
+          <button className="h1btn" aria-haspopup="dialog" aria-expanded={picking} onClick={() => setPicking(true)}>
+            {title}<Icon name="down" size={17} />
+          </button>
+        }
+        right={<button className="ib" aria-label="Board actions" aria-haspopup="dialog" onClick={() => setMenu(true)}><Icon name="more" size={18} /></button>}
+      />
+      {project ? <ProjectBoard key={project} path={project} /> : <GlobalBoard tag={tag} />}
+      {picking && (
+        <Modal title="Boards" onClose={() => setPicking(false)}>
+          <div className="picklist">
+            <button className={`pickrow${!project ? " on" : ""}`} onClick={() => { setPicking(false); go({ name: "board" }); }}>
+              <span className="grow">All tasks</span><span className="muted small">{open} open</span>
+            </button>
+            {boards.map((b) => (
+              <button key={b} className={`pickrow${b === project ? " on" : ""}`} onClick={() => { setPicking(false); go({ name: "board", path: b }); }}>
+                <span className="grow">{boardTitle(b)}</span>
+              </button>
+            ))}
+          </div>
+          <div className="btnrow"><button className="btn" onClick={() => { setPicking(false); setCreating(true); }}>+ New board</button></div>
+        </Modal>
+      )}
+      {menu && (
+        <Modal title="Board actions" onClose={() => setMenu(false)}>
+          <label className="field"><span>Sort cards by</span>
+            <select className="in" aria-label="Sort cards by" value={prefs.boardSort} onChange={(e) => setPrefs({ boardSort: e.target.value as BoardSort })}>
+              {SORTS.map(([v, label]) => <option key={v} value={v}>{label}</option>)}
+            </select>
+          </label>
+          {tags.length > 0 && (
+            <label className="field"><span>Show one tag</span>
+              <select className="in" aria-label="Tag" value={tag ?? ""} onChange={(e) => setTag(e.target.value || null)}>
+                <option value="">Every tag</option>
+                {tags.map((x) => <option key={x} value={x}>#{x}</option>)}
+              </select>
+            </label>
+          )}
+          <label className="field"><span>New column</span>
+            <input className="in" value={colName} onChange={(e) => setColName(e.target.value)} placeholder="In review" aria-label="New column name" />
+          </label>
+          <p className="muted small">Columns sit between To do and Done. A task is in a column when its note says <span className="mono">@status(name)</span>.</p>
+          <div className="btnrow">
+            <button className="pill" onClick={() => { setMenu(false); setCreating(true); }}>+ New board</button>
+            {project && <button className="pill" onClick={() => { setMenu(false); go({ name: "editor", path: project }); }}>Open as a note</button>}
+            <button className="btn" disabled={!colName.trim()} onClick={addColumn}>Add column</button>
+          </div>
+        </Modal>
+      )}
       {creating && <NewBoardDialog onClose={() => setCreating(false)} onCreate={(p) => { setCreating(false); go({ name: "board", path: p }); }} />}
     </>
   );

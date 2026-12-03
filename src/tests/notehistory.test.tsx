@@ -64,7 +64,7 @@ async function boot(seed: Record<string, string>) {
   window.matchMedia = ((q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
 }
 
 beforeEach(() => localStorage.clear());
@@ -85,8 +85,8 @@ describe("a save keeps the text it replaced", () => {
     await waitFor(() => expect(files()[path].content).toContain("Take a long shower"));
 
     // History is reachable without GitHub, and lists the text the save replaced
-    const todaySection = screen.getByText("Today’s note").closest("section") as HTMLElement;
-    fireEvent.click(within(todaySection).getByRole("button", { name: "Open note" }));
+    const todaySection = screen.getByRole("button", { name: "Today" }).closest("section") as HTMLElement;
+    fireEvent.click(within(todaySection).getByRole("button", { name: "Today" }));
     openNoteMenu();
     fireEvent.click(await screen.findByRole("menuitem", { name: "Note history" }));
     await screen.findByText("On this device");

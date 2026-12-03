@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const side = () => within(document.querySelector(".side") as HTMLElement);
-const rows = () => [...document.querySelectorAll(".card .row")].map((r) => r.textContent ?? "");
+const rows = () => [...document.querySelectorAll(".row")].map((r) => r.textContent ?? "");
 
 async function boot(seed: Record<string, string>, prefs: Record<string, unknown> = {}) {
   vi.resetModules();
@@ -13,7 +13,7 @@ async function boot(seed: Record<string, string>, prefs: Record<string, unknown>
   window.matchMedia = ((q: string) => ({ matches: !q.includes("min-width: 900px"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
   fireEvent.click(side().getAllByRole("button", { name: /^All tasks/ })[0]);
   await screen.findByText("All tasks", { selector: "h1" });
 }
@@ -40,6 +40,7 @@ describe("the task search", () => {
     expect(screen.getByText(/tag #shopping · 1 task/)).toBeTruthy();
 
     // a tag pill still applies on top of the search: two filters at once leave nothing
+    fireEvent.click(screen.getByRole("button", { name: "Add a filter" }));
     fireEvent.click(screen.getByRole("button", { name: "#home" }));
     await waitFor(() => expect(screen.getByText("Nothing matches this search.")).toBeTruthy());
   });

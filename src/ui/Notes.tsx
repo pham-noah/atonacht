@@ -12,7 +12,32 @@ import { hasPointer, useMenu } from "./ContextMenu";
 
 const PAGE = 100; // rows drawn before "Show more", like the task list
 
-const when = (mtime: number) => (new Date(mtime).toLocaleDateString("sv") === today() ? "Today" : new Date(mtime).toLocaleDateString("en-GB", { day: "numeric", month: "short" }));
+/** How fresh a row is, in the shortest form that still means something: "now", "2h", "3d", then a date. */
+const age = (mtime: number) => {
+  const mins = Math.floor((Date.now() - mtime) / 60000);
+  if (mins < 1) return "now";
+  if (mins < 60) return `${mins}m`;
+  if (mins < 60 * 24) return `${Math.floor(mins / 60)}h`;
+  if (mins < 60 * 24 * 7) return `${Math.floor(mins / 1440)}d`;
+  return new Date(mtime).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+};
+
+/** Group headings name a day, not a mood: "Today", "Yesterday", then the date itself. Pinned gets its own
+    heading right after today, because a pin is a decision you made about one note, not a time. */
+const bucket = (mtime: number, pinned: boolean) => {
+  const days = Math.floor((Date.now() - mtime) / 86400000);
+  if (pinned) return "Pinned";
+  if (days < 1) return "Today";
+  if (days < 2) return "Yesterday";
+  return new Date(mtime).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+};
+
+/** Today first, then pins, then days going back — the order the headings read in. */
+const rank = (mtime: number, pinned: boolean) => {
+  const days = Math.floor((Date.now() - mtime) / 86400000);
+  if (pinned) return 1;
+  return days < 1 ? 0 : 2 + days;
+};
 
 export function Notes({ folder, query = "" }: { folder?: string; query?: string }) {
   const { notes, mtimes, dirs, tasks, save, templates, renameFolder, deleteFolder, pin, pinned, remove } = useStore();
@@ -31,6 +56,7 @@ export function Notes({ folder, query = "" }: { folder?: string; query?: string 
   const [name, setName] = useState("");
   const [where, setWhere] = useState(folder ?? "");
   const [shown, setShown] = useState(PAGE);
+  const [sort, setSort] = useState<"modified" | "title">("modified");
   // tag:x, in:folder, due:overdue, is:open, has:task narrow the list; everything else is still plain text.
   const parsed = useMemo(() => parseQuery(q), [q]);
   const needle = parsed.text.toLowerCase();
@@ -44,7 +70,21 @@ export function Notes({ folder, query = "" }: { folder?: string; query?: string 
   );
   // A new search or folder starts from the top again.
   useEffect(() => setShown(PAGE), [needle, folder]);
-  const visible = list.slice(0, shown);
+  // Pinned first, then newest; "A to Z" is the one case where the title decides, and only inside a group.
+  const ordered = useMemo(() => {
+    const byMod = [...list].sort(([a], [b]) => (mtimes[b] ?? 0) - (mtimes[a] ?? 0));
+    if (sort === "title") return [...byMod].sort(([a, ca], [b, cb]) => noteTitle(a, ca).localeCompare(noteTitle(b, cb)));
+    return [...byMod].sort(([a], [b]) => rank(mtimes[a] ?? 0, pinned.includes(a)) - rank(mtimes[b] ?? 0, pinned.includes(b)));
+  }, [list, mtimes, sort, pin, pinned]);
+  const visible = ordered.slice(0, shown);
+  // Headings are structure, so they are caps: the same words in serif read as a note title, which is the bug.
+  const groups: [string, typeof visible][] = [];
+  for (const row of visible) {
+    const key = bucket(mtimes[row[0]] ?? 0, pinned.includes(row[0]));
+    const last = groups[groups.length - 1];
+    if (last && last[0] === key) last[1].push(row); else groups.push([key, [row]]);
+  }
+  const newWhere = folder ?? where ?? "";
   const folders = dirs.filter((d) => !d.includes("/"));
   const open = folder ? tasks.filter((t) => !t.done && t.path.startsWith(folder + "/")).length : 0;
   const safe = /^[^/\\.][^/\\]*$/.test(name.trim());
@@ -74,14 +114,23 @@ export function Notes({ folder, query = "" }: { folder?: string; query?: string 
         </p>
       )}
       {!folder && (
-        <div className="pills scrollrow">
-          <button className="pill on">All</button>
-          {folders.map((f) => <button key={f} className="pill" onClick={() => go({ name: "notes", folder: f })}>{f}</button>)}
+        <div className="pickers">
+          <select className="in" aria-label="Folder" value="" onChange={(e) => e.target.value && go({ name: "notes", folder: e.target.value })}>
+            <option value="">All folders</option>
+            {folders.map((f) => <option key={f} value={f}>{f}</option>)}
+          </select>
+          <select className="in" aria-label="Sort notes" value={sort} onChange={(e) => setSort(e.target.value as "modified" | "title")}>
+            <option value="modified">Modified</option>
+            <option value="title">Title</option>
+          </select>
         </div>
       )}
-      <section className="card list">
+      <section className="notelist">
         {list.length === 0 && <p className="muted">No notes found.</p>}
-        {visible.map(([p, c]) => {
+        {groups.map(([heading, rows]) => (
+          <div key={heading}>
+            <div className="cap">{heading}</div>
+            {rows.map(([p, c]) => {
           // the line that matched, so the row answers "why is this here?" - the opening line often does not
           const hit = needle ? matchSnippet(c, needle) : null;
           return (
@@ -109,17 +158,23 @@ export function Notes({ folder, query = "" }: { folder?: string; query?: string 
               });
             }}
           >
-            <span className="nt">{noteTitle(p, c)}</span>
-            <span className="when muted small">{p.includes("/") ? p.split("/")[0] : "Notes"} · {when(mtimes[p] ?? 0)}</span>
+            <span className="nt">{pinned.includes(p) && <span className="pin" aria-label="Pinned">▾</span>}{noteTitle(p, c)}</span>
+            <span className="when muted small">{age(mtimes[p] ?? 0)}</span>
             {(hit || snippet(c)) && (
               <span className={hit ? "snip muted small" : `snip muted small${snippetIsQuote(c) ? " q" : ""}`}>{hit ? <>{hit.before}<mark>{hit.hit}</mark>{hit.after}</> : snippet(c)}</span>
             )}
           </button>
-          );
-        })}
+            );
+          })}
+          </div>
+        ))}
         {list.length > shown && (
           <button className="pill" onClick={() => setShown((n) => n + PAGE)}>Show {Math.min(PAGE, list.length - shown)} more of {list.length}</button>
         )}
+        {/* The dashed row sits where the note will land, so the folder is the sentence rather than the dialog. */}
+        <button className="newnote" onClick={() => { setWhere(newWhere); setCreating(true); }}>
+          + New note{newWhere ? ` in ${newWhere}` : ""}
+        </button>
       </section>
       {renaming && (() => {
         const dir = renaming.includes("/") ? renaming.slice(0, renaming.lastIndexOf("/") + 1) : "";

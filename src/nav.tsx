@@ -3,7 +3,7 @@ import { usePrefs } from "./prefs";
 
 export type Route =
   | { name: "home" }
-  | { name: "tasks" }
+  | { name: "tasks"; query?: string }
   | { name: "board"; path?: string }
   | { name: "notes"; folder?: string; query?: string }
   | { name: "calendar"; date?: string }

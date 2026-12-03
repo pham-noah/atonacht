@@ -12,7 +12,7 @@ async function boot() {
   window.matchMedia = ((q: string) => ({ matches: !q.includes("min-width: 900px"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
   const { default: App } = await import("../App");
   render(<App />);
-  await screen.findByText("Today’s note");
+  await screen.findByText("Home", { selector: "h1" });
   // the sidebar and the tab bar can both offer "Notes"; the tab bar is the one that navigates here
   fireEvent.click(screen.getAllByRole("button", { name: /^Notes$/ })[0]);
   fireEvent.click(await screen.findByText("Note", { selector: ".nt" }));
@@ -61,7 +61,7 @@ describe("attaching a picture", () => {
     window.matchMedia = ((q: string) => ({ matches: !q.includes("min-width: 900px"), media: q, addEventListener() {}, removeEventListener() {} })) as unknown as typeof window.matchMedia;
     const { default: App } = await import("../App");
     render(<App />);
-    await screen.findByText("Today’s note");
+    await screen.findByText("Home", { selector: "h1" });
     // the sidebar and the tab bar can both offer "Notes"; the tab bar is the one that navigates here
   fireEvent.click(screen.getAllByRole("button", { name: /^Notes$/ })[0]);
     fireEvent.click(await screen.findByText("Note", { selector: ".nt" }));
