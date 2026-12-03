@@ -89,6 +89,7 @@ export function Calendar({ date }: { date?: string }) {
         {dueOn.map((x) => <TaskRow key={x.id} task={x} />)}
         {/* while the folder is still being read, "nothing on this day" would be a lie that flashes on screen */}
         {!ready && <p className="muted">Reading your notes…</p>}
+        {ready && !inNote.length && !dueOn.length && <p className="muted">Nothing on this day.</p>}
         <button className="newnote" onClick={async () => go({ name: "editor", path: await openDaily(sel) })}>
           + Add a task on {wide ? longDate(sel) : shortLongDate(sel)}
         </button>

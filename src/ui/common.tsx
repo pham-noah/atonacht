@@ -35,7 +35,7 @@ const PATHS: Record<string, string> = {
   clock: "M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4l3 2",
   menu: "M4 7h16M4 12h16M4 17h16",
   down: "M6 9l6 6 6-6",
-  more: "M6 12h.01M12 12h.01M18 12h.01",
+  more: "M5 12h.01M12 12h.01M19 12h.01",
 };
 export const Icon = ({ name, size = 22 }: { name: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -177,7 +177,7 @@ export const TaskMeta = ({ task, source = true, overdue }: { task: Task; source?
       )}
       {task.done && <span className="tdone">done</span>}
       {task.priority === "high" && (
-        <svg className="tflag" viewBox="0 0 24 24" fill="currentColor" aria-label="High priority"><path d="M6 3v18l6-4 6 4V3z" /></svg>
+        <svg className="tflag" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-label="High priority"><path d="M6 21V4M6 4h11l-2.6 4.6L17 13H6" /></svg>
       )}
     </span>
   );

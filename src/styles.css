@@ -551,7 +551,7 @@ button,[role=button],.pill,.noterow,.navitem,.setitem{-webkit-user-select:none;u
 .tmeta .due{color:var(--muted)}.tmeta .due.over{color:var(--warn);font-weight:500}
 .tmeta .rep{font-variant-numeric:tabular-nums}
 .tmeta .mlink{background:none;border:0;padding:0;font-size:12.5px;color:var(--hiT);max-width:190px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tflag{width:12px;height:12px;flex:none;color:var(--acc);margin-right:-1px}
+.tflag{width:13px;height:13px;flex:none;color:var(--acc);opacity:.9}
 .row .link{text-align:left}
 @media (max-width:899px){
   /* checkbox and title on one line, the chips on the next line under the text - the fixed calc() basis used to push
@@ -733,3 +733,29 @@ body:has(.kghost){cursor:grabbing}
 .kcard:hover .kgrip{opacity:.8}
 /* what the other columns hold, beside their dots */
 .cpnote{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* a phone stacks folders; a wide window has room for two, and one row per folder was a lot of empty card */
+@media (min-width:900px){
+  .folds{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr))}
+  .folder.new{grid-column:1 / -1}
+}
+
+/* a wide window wants the same controls, not the same proportions: a full-width switch and a flag flung
+   to the far edge read as a slider and a stray mark */
+@media (min-width:900px){
+  .segfull{width:auto;max-width:420px}
+  .tmeta .tflag{margin-left:6px}
+}
+
+/* the grip belongs beside the title, not above it: the card is a row, whatever the phone media block said */
+.kcard{flex-direction:row;align-items:flex-start;gap:9px;padding:9px 12px}
+.kcard .kmain{padding-top:1px}
+
+/* three dots drawn with a 1.8px stroke are three specks: the "more" glyph is fattened so it reads as ellipsis */
+.ib[aria-label$="actions"] svg,.ib .icon-more{stroke-width:3.4;stroke-linecap:round}
+
+/* two folder-sized selects stretched across a desktop read as form fields, not filters */
+@media (min-width:900px){ .pickers .in{flex:none;width:auto;min-width:170px} }
+
+/* the day heading does not need to push its own action to the far edge of a wide window */
+@media (min-width:900px){ .rowhead .cap.grow{flex:0 0 auto} }
