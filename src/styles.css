@@ -911,3 +911,88 @@ body:has(.kghost){cursor:grabbing}
   .pickers .in{flex:0 1 auto;width:auto;min-height:36px}
   .pickers .search{flex:1 1 auto;min-width:96px}
 }
+/* ---------- what the density pass broke ----------
+   Reported as "the visual is kinda messed up". Each line below is a measurement, not a preference:
+   - the board column carried its own 12px gutter on top of the screen's 14, so its cards sat 26px in while the
+     column title sat at 14;
+   - a board card was a 0.1 white fill inside a bright 1px edge with 6px of top padding, so the title touched the
+     border and the stack read as a column of text inputs;
+   - its grip was a 10px glyph butted against the first letter, so "Send invoice" read as a glyph plus text;
+   - the folder block kept the card's inset highlight, which drew a second bright line across every row;
+   - the two pickers shrank to fit the search field and truncated to "All fold" and "Modi";
+   - the pager repeated the column counts the dots already carry, on one 10px line with the title. */
+@media (max-width:899px){
+  .kcol{padding:0}
+  .colpager{gap:8px}
+  .cpnote{display:none}
+  .kbody{gap:6px}
+  .kcard{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.085);border-radius:13px;padding:9px 11px;
+         box-shadow:none;gap:0}
+  .ktitle{font-size:14.5px;line-height:1.3}
+  .kgrip{flex:0 0 10px;margin:2px 6px 0 0;opacity:.4}
+  .kcard .due{padding:0 6px;border-color:rgba(255,255,255,.14)}
+  .folds .folder{box-shadow:none}
+  .pickers select{flex:0 0 auto;width:auto}
+  .pickers .search{flex:1 1 auto;min-width:0}
+  .tasklist,.notelist{padding-bottom:72px}
+}
+/* ---------- what the density pass broke, part 2 ----------
+   Compared pixel for pixel against the drawing at 1:1:
+   - the drawing gives every folder its own card with a gap and draws "+ New folder" as a dashed box; the merged
+     block with hairline rows was my invention, so it goes back;
+   - a card's fill measured (60,68,114) against the drawing's (39,41,64) on backgrounds (18,26,63) and (14,17,42):
+     the same alpha over a bluer page, so the fill drops from 0.10 to 0.055;
+   - task rows in the drawing are separated by hairlines and ours were bare, which is what made the list read as
+     loose text;
+   - the add bar was 48px of translucency, so the row underneath showed through it;
+   - a `<select>` with width:auto is sized from its intrinsic box and truncated to "All fold". */
+@media (max-width:899px){
+  .folds{display:block;background:none;border:0;padding:0;backdrop-filter:none}
+  .folds .folder{display:flex;width:100%;background:rgba(255,255,255,.055);border:1px solid var(--line);
+                 border-radius:14px;padding:10px 12px;margin:0 0 8px;text-align:left}
+  .folds .folder:last-child{border-bottom:1px solid var(--line)}
+  .folds .folder.new{background:none;border-style:dashed;justify-content:center;color:var(--mut)}
+  .card{background:rgba(255,255,255,.055)}
+  .tasklist .row+.row,.card .row+.row{border-top:1px solid var(--line)}
+  .addbar{background:rgba(10,13,30,.93);backdrop-filter:blur(16px);border-top:1px solid var(--line)}
+  .pickers select{flex:0 0 auto;width:max-content;max-width:44%}
+  .kbody{padding:0 0 24px}
+  .tflag{fill:currentColor;fill-opacity:1;stroke-width:1.2}
+}
+/* ---------- the last three, measured ----------
+   a select's automatic width clipped "All folders" to "All fold" at 13px, so the two pickers get widths instead;
+   the selected day was a flex box with 1px/6px padding and 21.75px line-height, so the digit sat off centre in its
+   30px disc — grid puts it back in the middle; the week summary had a ::before bullet that read as a typo. */
+@media (max-width:899px){
+  .pickers .in{padding:0 10px}
+  .pickers select{width:104px;padding:0 22px 0 10px;font-size:12.5px}
+  .pickers select+select{width:94px}
+  .d,.d.on{display:grid;place-items:center;width:30px;height:30px;padding:0;line-height:1;font-size:13.5px}
+  .weekline::before{content:none}
+  .seg{border-color:rgba(255,255,255,.10);background:rgba(255,255,255,.06)}
+  .seg button.on{background:var(--acc, #4f7cff)}
+  .addbar{background:rgba(10,13,30,.99)}
+}
+/* `.pickers .in` (two classes) outranked `.pickers select` (class plus type), so the widths never applied: the box
+   stayed 93px around 59px of text plus a 20px native arrow and clipped the last letter. Same selectors, one step
+   more specific, and the arrow gets its own 24px. */
+@media (max-width:899px){
+  .pickers select.in{flex:0 0 112px;width:112px;padding-right:24px}
+  .pickers select.in+select.in{flex:0 0 108px;width:108px}
+}
+/* the list scrolls under the add bar, so a row cut mid-word used to sit right on its edge: a short shadow above the
+   bar fades the cut instead of ending it with a hard line */
+@media (max-width:899px){
+  .addbar{box-shadow:0 -14px 18px -10px rgba(8,10,24,.95)}
+}
+/* the selected day kept a 32px box inside 30px cells and overflowed its column, which shifted nothing but read as a
+   misaligned row; the due/note dot hangs from the same box, so it moves with it */
+@media (max-width:899px){
+  .cal .d,.cal .d.on{width:30px;height:30px;border-radius:999px;justify-self:center}
+  .cal .d.o::after,.cal .d.n::after{inset:auto auto 2px 50%;transform:translateX(-50%)}
+}
+/* the due marker is a hole punched in the page colour, so on the selected day it punched a hole in the blue disc and
+   the digit above it read as sitting too high. The selection is the stronger signal, so the marker stands down. */
+@media (max-width:899px){
+  .cal .d.on::after{content:none}
+}
