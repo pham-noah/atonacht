@@ -63,7 +63,8 @@ describe("swipe actions", () => {
     const tomorrow = new Date(Date.now() + 864e5).toLocaleDateString("sv");
     await waitFor(() => expect(Object.values(files()).some((f) => f.content.includes(`Buy oat milk @due(${tomorrow})`))).toBe(true));
     // a short drag or a vertical scroll does nothing
-    swipe(await row("Email supervisor"), 20);
+    // two tasks share this title now that tags sit on the meta line, so the first row is the one under test
+    swipe((await screen.findAllByText("Email supervisor", { selector: "button.link" }))[0].closest(".row") as HTMLElement, 20);
     expect(Object.values(files()).some((f) => /- \[x\] Email supervisor/.test(f.content))).toBe(false);
   });
 });
@@ -377,10 +378,10 @@ describe("kanban board: drag and drop", () => {
     expect(prefs().kanbanColumns).toEqual(["Doing", "In review"]);
     fireEvent.click(screen.getAllByRole("button", { name: /^Board/ })[0]);
     await screen.findByRole("listitem", { name: "In review" });
-    fireEvent.click(await screen.findByText("Draft methods section #thesis", { selector: "button.ktitle" }));
+    fireEvent.click(await screen.findByText("Draft methods section", { selector: "button.ktitle" }));
     fireEvent.change(await screen.findByLabelText("Board column"), { target: { value: "in-review" } });
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
-    await waitFor(() => expect(inCol("In review", "Draft methods section #thesis")).toBeTruthy());
+    await waitFor(() => expect(inCol("In review", "Draft methods section")).toBeTruthy());
   });
 
   it("sorts the all-tasks board by your choice", async () => {

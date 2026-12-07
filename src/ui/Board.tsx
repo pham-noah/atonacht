@@ -44,7 +44,7 @@ const Card = memo(function Card({ task, col, index, dragging, pointerDown, keyDo
     >
       <span className="kgrip" aria-hidden="true" />
       <div className="kmain">
-        <button className="link ktitle" onClick={() => setEdit(true)}>{task.title}</button>
+        <button className="link ktitle" onClick={() => setEdit(true)}>{task.title.replace(/#[\w/-]+/g, "").replace(/\s+/g, " ").trim()}</button>
         <TaskMeta task={task} />
       </div>
       {edit && <TaskDialog task={task} onClose={() => setEdit(false)} />}

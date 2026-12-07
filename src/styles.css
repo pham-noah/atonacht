@@ -702,7 +702,7 @@ body:has(.kghost){cursor:grabbing}
 .notelist{display:flex;flex-direction:column;padding:0 0 8px}
 .notelist .cap{margin:14px 0 2px}
 .noterow{display:grid;grid-template-columns:1fr auto;column-gap:10px;align-items:baseline;padding:11px 2px;border-bottom:1px solid var(--line);text-align:left;background:none;border-left:0;border-right:0;border-top:0;color:var(--txt);min-height:52px}
-.noterow .nt{display:flex;align-items:center;gap:6px;font:500 17px Fraunces,Georgia,serif;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.noterow .nt{display:flex;align-items:center;gap:6px;font:500 16px Inter,system-ui,sans-serif;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .noterow .pin{font-size:11px;color:var(--acc)}
 .noterow .when{font-variant-numeric:tabular-nums;white-space:nowrap}
 .noterow .snip{grid-column:1 / -1;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -790,4 +790,65 @@ body:has(.kghost){cursor:grabbing}
   .app:not(.wide){--th:62px}
   .tabs{margin:0;border-radius:0;padding-bottom:env(safe-area-inset-bottom)}
   .tabs button{font-size:10.5px;gap:2px}
+}
+/* rows as tall as the drawing's, so five of them and the panel edge are on screen */
+@media (max-width:899px){
+  .notelist .row,.tasklist .row{padding:6px 0}
+  .tasklist{padding-bottom:64px}
+  .addbar{background:var(--barfill);box-shadow:0 -1px 0 var(--line)}
+  .seg{padding:2px}
+  .seg button{height:32px;font-size:13px}
+  .notelist .row .tmeta,.tasklist .row .tmeta{padding:1px 0 5px}
+  .tasklist .box,.notelist .box{width:20px;height:20px;border-radius:7px}
+}
+
+/* ---------- controls at the drawing's size ----------
+   Every control on a phone had drifted two to ten pixels taller than the drawing: pills 42 against 36, the add bar
+   floating over two rows, the filter "+" stranded on a line of its own. */
+@media (max-width:899px){
+  .pill,.btn{height:38px;padding:0 14px;font-size:13.5px}
+  .in{min-height:40px;font-size:14.5px}
+  .searchwrap .fchip{position:absolute;right:7px;height:26px;padding:0 9px;font-size:12px}
+  .searchwrap .in{padding-right:96px}
+  .searchwrap:has(.fchip) .in{padding-right:56px}
+  .nfilters{position:absolute;right:56px}
+  .tasklist{padding-bottom:132px}
+  /* the board's cards are boxes with air between them, not rows in a list */
+  .kcol,.kbody,.kmain,.board .kadd{background:none;border:0;box-shadow:none}
+  .kbody{gap:8px;padding:0}
+  .kcard{padding:9px 11px;gap:2px;border-radius:13px}
+  .khead{gap:6px;padding:0 0 6px}
+  .khead .kgrow,.khead>span:last-child{margin-left:auto}
+}
+/* a tag is part of the quiet line: the note's colour, the line's size, never the serif heading it inherits */
+.tmeta .tag{font:500 12.5px Inter,system-ui,sans-serif;color:var(--hiT);white-space:nowrap}
+/* a section heading needs air above it: set flush against the row before, "THIS WEEK" read as a caption on that row */
+@media (max-width:899px){
+  .tasklist .cap:not(:first-child),.notelist .cap:not(:first-child){margin-top:16px}
+  .app:not(.wide)::after{height:calc(var(--th) + 104px)}
+}
+/* the column line reads left to right: what you are in, the dots that say there are more, what is over there */
+@media (max-width:899px){
+  .colpager{justify-content:flex-start;gap:9px}
+  .colpager .dots{margin:0}
+  .kcard .tmeta{min-height:16px}
+}
+/* the ring is a 22px mark beside the count, not a 40px dial: something in the row head was stretching the svg */
+@media (max-width:899px){
+  .rowhead svg,.rowhead .ring{width:22px;height:22px;flex:0 0 22px}
+  .rowhead .ring circle:last-child{stroke:var(--acc)}
+  .fname{font:600 16px Inter,system-ui,sans-serif;color:var(--txt)}
+}
+/* the drawing's top line is a wordmark and a menu, not a logo lockup */
+@media (max-width:899px){
+  .sidehead>svg{display:none}
+  .brandname{font-size:17px}
+  .kcard{padding:7px 10px;gap:0}
+  .kcard .tmeta{min-height:14px}
+  .kbody{gap:6px}
+}
+/* the date on a card is a chip in the drawing, so it is not read as another word in the line */
+@media (max-width:899px){
+  .kcard .due{border:1px solid var(--line);border-radius:999px;padding:1px 7px;color:var(--txt)}
+  .kcard .due.over{border-color:var(--red);color:var(--red)}
 }

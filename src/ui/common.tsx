@@ -166,6 +166,9 @@ export const TaskMeta = ({ task, source = true, overdue }: { task: Task; source?
   const over = overdue ?? (!task.done && !!task.due && task.due < today());
   return (
     <span className="tmeta">
+      {(task.title.match(/#[\w/-]+/g) ?? []).map((t) => (
+        <span className="tag" key={t}>{t}</span>
+      ))}
       {task.due && <span className={over ? "due over" : "due"}>{shortDate(task.due)}{task.at ? `, ${atLabel(task.at)}` : ""}</span>}
       {task.repeat && <span className="rep">↻ {task.repeat}</span>}
       {source && (
@@ -307,7 +310,7 @@ export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Ta
               setDraft(task.title);
               setRenaming(true);
             }}
-          >{task.title}</button>
+          >{task.title.replace(/#[\w/-]+/g, "").replace(/\s+/g, " ").trim()}</button>
         )}
         <TaskMeta task={task} source={source} overdue={!!overdue} />
       </div>

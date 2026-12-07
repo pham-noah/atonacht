@@ -21,7 +21,8 @@ describe("Atonacht app (browser demo backend)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Carry" }));
     const card = screen.getByRole("button", { name: "Today" }).closest("section")!;
     await within(card).findByText("Send invoice");
-    expect(within(card).getByText("Email supervisor #thesis")).toBeTruthy();
+    expect(within(card).getByText("Email supervisor")).toBeTruthy();
+  expect(within(card).getByText("#thesis")).toBeTruthy(); // the tag sits on the line under the title, not in it
     await waitFor(() => expect(screen.queryByText(/carried over/)).toBeNull());
 
     // Checking a task writes it back to the note; the row stays, struck, so the day reads as one list

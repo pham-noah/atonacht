@@ -57,21 +57,23 @@ export function Tasks({ query = "" }: { query?: string }) {
           onChange={(e) => setQ(e.target.value)}
         />
         {filterCount > 0 && <span className="chip hi nfilters">{filterCount} filter{filterCount === 1 ? "" : "s"}</span>}
+        <button className={`chip fchip${pick ? " on" : ""}`} aria-pressed={pick} aria-label="Add a filter" onClick={() => setPick(!pick)}>
+          <Icon name={pick ? "x" : "plus"} size={13} />
+        </button>
       </div>
       {parsed.filtered && <p className="muted small queryhint">{describeQuery(parsed)} · {matched.length} task{matched.length === 1 ? "" : "s"}</p>}
       <div className="seg segfull" aria-label="Status">
         <button aria-pressed={status === "open"} className={status === "open" ? "on" : ""} onClick={() => setStatus("open")}>Open<span className="segcount">{open}</span></button>
         <button aria-pressed={status === "done"} className={status === "done" ? "on" : ""} onClick={() => setStatus("done")}>Done<span className="segcount">{done.length}</span></button>
       </div>
-      <div className="pillrow scrollrow tagrow filterchips">
-        {tag && <button className="chip on" onClick={() => setTag(null)}>#{tag}<Icon name="x" size={12} /></button>}
-        {filters.map((f) => (
-          <button key={f.raw} className="chip on" onClick={() => drop(f.raw)}>{f.label}<Icon name="x" size={12} /></button>
-        ))}
-        <button className={`chip${pick ? " on" : ""}`} aria-pressed={pick} aria-label="Add a filter" onClick={() => setPick(!pick)}>
-          <Icon name={pick ? "x" : "plus"} size={13} />
-        </button>
-      </div>
+      {(filterCount > 0 || pick) && (
+        <div className="pillrow scrollrow tagrow filterchips">
+          {tag && <button className="chip on" onClick={() => setTag(null)}>#{tag}<Icon name="x" size={12} /></button>}
+          {filters.map((f) => (
+            <button key={f.raw} className="chip on" onClick={() => drop(f.raw)}>{f.label}<Icon name="x" size={12} /></button>
+          ))}
+        </div>
+      )}
       {pick && (
         <div className="pillrow scrollrow tagrow">
           {tags.length === 0 && <span className="muted small">No tags yet.</span>}
