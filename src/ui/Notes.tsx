@@ -6,6 +6,7 @@ import { matchSnippet, noteTitle, snippet, snippetIsQuote } from "../lib/markdow
 import { plural } from "../lib/plural";
 import { describeQuery, noteMatches, parseQuery } from "../lib/search";
 import { useNav } from "../nav";
+import { usePrefs } from "../prefs";
 import { useStore } from "../store";
 import { BackBar, Modal, PageHead } from "./common";
 import { hasPointer, useMenu } from "./ContextMenu";
@@ -84,7 +85,9 @@ export function Notes({ folder, query = "" }: { folder?: string; query?: string 
     const last = groups[groups.length - 1];
     if (last && last[0] === key) last[1].push(row); else groups.push([key, [row]]);
   }
-  const newWhere = folder ?? where ?? "";
+  // The dashed row names the folder the note will land in; unfiled notes belong in the daily folder, as drawn.
+  const { prefs } = usePrefs();
+  const newWhere = folder ?? where ?? prefs.dailyDir;
   const folders = dirs.filter((d) => !d.includes("/"));
   const open = folder ? tasks.filter((t) => !t.done && t.path.startsWith(folder + "/")).length : 0;
   const safe = /^[^/\\.][^/\\]*$/.test(name.trim());
@@ -100,13 +103,15 @@ export function Notes({ folder, query = "" }: { folder?: string; query?: string 
 
   // On a wide window the sidebar already has a search field; two of them on one screen is a bug, not a feature.
   const wide = useWide();
+  // On a phone the field shares a row with the two pickers: three separate rows of controls cost most of a screen.
+  const search = wide ? null : (
+    <input className="in search" type="search" placeholder="Search notes — tag:thesis, due:overdue" aria-label="Search notes" value={q} onChange={(e) => setQ(e.target.value)} />
+  );
   return (
     <>
       {folder && <BackBar label="Folders" />}
       <PageHead sub={folder ? `${plural(list.length, "note")} · ${plural(open, "open task")}` : `${plural(Object.keys(notes).length, "note")} in ${plural(folders.length, "folder")}`} title={folder ?? "Notes"} right={<>{folder && <><button className="pill" onClick={() => { setNewName(folder); setOpErr(""); setFolderOp("rename"); }}>Rename</button><button className="pill" onClick={() => { setOpErr(""); setFolderOp("delete"); }}>Delete</button></>}<button className="btn" onClick={() => setCreating(true)}>New note</button></>} />
-      {!wide && (
-        <input className="in" type="search" placeholder="Search notes — tag:thesis, due:overdue" aria-label="Search notes" value={q} onChange={(e) => setQ(e.target.value)} />
-      )}
+      {folder && search}
       {q.trim() && (
         <p className="muted small queryhint">
           {parsed.filtered ? `${describeQuery(parsed)} · ` : `“${q.trim()}” · `}{plural(list.length, "note")}
@@ -123,6 +128,7 @@ export function Notes({ folder, query = "" }: { folder?: string; query?: string 
             <option value="modified">Modified</option>
             <option value="title">Title</option>
           </select>
+          {search}
         </div>
       )}
       <section className="notelist">
