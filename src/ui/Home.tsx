@@ -16,7 +16,6 @@ export function Home() {
   const [text, setText] = useState("");
   const [addErr, setAddErr] = useState("");
   const [newFolder, setNewFolder] = useState(false);
-  const [show, setShow] = useState<"open" | "done" | "all">("open");
   const t = today();
   const p = dailyPath(t);
 
@@ -84,26 +83,17 @@ export function Home() {
         <div className="rowhead">
           <button className="h2 h2btn grow" onClick={() => go({ name: "editor", path: p })}>Today</button>
           <span className="progress" aria-label={`${done.length} of ${card.length} done`}>
-            <Ring done={done.length} total={card.length} />
+            <Ring done={done.length} total={card.length} size={22} />
             {done.length} of {card.length}
           </span>
-        </div>
-        {/* Finished work stays one tap away without pretending to be part of the list. */}
-        <div className="segtext" role="radiogroup" aria-label="Show">
-          {(["open", "done", "all"] as const).map((v) => (
-            <button key={v} role="radio" aria-checked={show === v} className={show === v ? "on" : ""} onClick={() => setShow(v)}>
-              {v === "open" ? "Open" : v === "done" ? "Done" : "All"}
-            </button>
-          ))}
         </div>
         {notes[p] === undefined && ready && <button className="btn" onClick={() => openDaily(t)}>Create today’s note</button>}
         {notes[p] !== undefined && inToday.length === 0 && elsewhere.length === 0 && (
           <p className="muted">Nothing planned yet. Add a task below, or open the note to write.</p>
         )}
-        {todays.filter((x) => show === "all" || (show === "done" ? x.done : !x.done)).map((x) => <TaskRow key={x.id} task={x} source={false} />)}
-        {overdue.length > 0 && <div className="cap">Overdue</div>}
+        {/* one list: what is still open, then what is finished, struck where it sits */}
+        {[...todays].sort((a, b) => Number(!!a.done) - Number(!!b.done)).map((x) => <TaskRow key={x.id} task={x} source={false} />)}
         {overdue.map((x) => <TaskRow key={x.id} task={x} />)}
-        {dueToday.length > 0 && <div className="cap">Due today</div>}
         {dueToday.map((x) => <TaskRow key={x.id} task={x} />)}
         <form className="addrow" onSubmit={(e) => { e.preventDefault(); add(); }}>
           <input className="in" placeholder="Add a task to today" value={text} onChange={(e) => setText(e.target.value)} />
@@ -140,7 +130,6 @@ export function Home() {
           }
           return (
             <button key={f} className="folder" onClick={() => go({ name: "notes", folder: f })}>
-              <Icon name="folder" size={18} />
               <span className="grow fcol">
                 <span className="fname">{f}</span>
                 <span className="pv">{last ? noteTitle(last.path, notes[last.path]) : plural(count(f), "note")}</span>

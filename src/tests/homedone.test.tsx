@@ -23,20 +23,14 @@ beforeEach(() => localStorage.clear());
 afterEach(cleanup);
 
 describe("today on Home", () => {
-  it("shows what is left, and puts finished work one tap away", async () => {
+  it("shows the whole day, with finished work struck where it sits", async () => {
     await boot();
-    // open tasks first: the done one is not in the way
+    // one list: what is still open, then what is done, struck, never hidden behind a switch
     expect(await screen.findByText("Take a shower")).toBeTruthy();
-    expect(screen.queryByText("Pay rent")).toBeNull();
-
-    fireEvent.click(screen.getByRole("radio", { name: /^Done/ }));
-    expect(await screen.findByText("Pay rent")).toBeTruthy();
-    expect(screen.queryByText("Take a shower")).toBeNull();
-
-    fireEvent.click(screen.getByRole("radio", { name: "All" }));
-    expect(await screen.findByText("Take a shower")).toBeTruthy();
-    expect(screen.getByText("Pay rent")).toBeTruthy();
-    expect(demo()).toBeTruthy(); // the note itself was never rewritten by filtering
+    const done = await screen.findByText("Pay rent");
+    expect(done.className).toContain("done");
+    expect(screen.queryByRole("radiogroup", { name: "Show" })).toBeNull();
+    expect(demo()).toBeTruthy(); // reading the day never rewrites the note
   });
 
   it("opens a note to be read, with editing one tap away", async () => {

@@ -24,9 +24,9 @@ describe("Atonacht app (browser demo backend)", () => {
     expect(within(card).getByText("Email supervisor #thesis")).toBeTruthy();
     await waitFor(() => expect(screen.queryByText(/carried over/)).toBeNull());
 
-    // Checking a task writes it back to the note and removes it from the open list
+    // Checking a task writes it back to the note; the row stays, struck, so the day reads as one list
     fireEvent.click(within(card).getByLabelText("Complete: Send invoice"));
-    await waitFor(() => expect(within(card).queryByText("Send invoice")).toBeNull());
+    await waitFor(() => expect(within(card).getByText("Send invoice").className).toContain("done"));
 
     // The Syncthing conflict is surfaced and can be resolved with "Keep both"
     fireEvent.click(await screen.findByRole("button", { name: "Review" }));

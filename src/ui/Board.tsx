@@ -273,7 +273,7 @@ export function Board({ path }: { path?: string }) {
       {/* The board is the title: opening it picks a board, and the ⋯ beside it holds the three actions that are
           not worth a row each. */}
       <PageHead
-        sub={project ? `${plural(cards, "card")} · ${sortLabel}` : sortLabel}
+        sub={project ? `${plural(cards, "card")} · ${sortLabel}` : `${title} · ${sortLabel}`}
         title={
           <button className="h1btn" aria-haspopup="dialog" aria-expanded={picking} onClick={() => setPicking(true)}>
             {title}<Icon name="down" size={17} />

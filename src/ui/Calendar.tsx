@@ -63,14 +63,15 @@ export function Calendar({ date }: { date?: string }) {
     <>
       <div className="pagehead">
         <h1 className="ttl calttl grow">{MONTHS[view.m]} {view.y}</h1>
-        {!onToday && (
+        {(!onToday || sel !== t) && (
           <button className="pill" onClick={() => { setSel(t); const d = parseDate(t); setView({ y: d.getFullYear(), m: d.getMonth() }); }}>Today</button>
         )}
         <button className="ib" onClick={() => shift(-1)} aria-label="Previous month"><Icon name="back" /></button>
         <button className="ib" onClick={() => shift(1)} aria-label="Next month"><Icon name="fwd" /></button>
       </div>
       <div className="cal">
-        {(mon ? ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"] : ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]).map((x) => <b key={x}>{x}</b>)}
+        {/* initials, as drawn: seven words in a 358px column push the numbers down and read as a sentence */}
+        {(mon ? ["M", "T", "W", "T", "F", "S", "S"] : ["S", "M", "T", "W", "T", "F", "S"]).map((x, i) => <b key={i}>{x}</b>)}
         {cells}
       </div>
       {(dueThisWeek > 0 || overdue > 0) && (
@@ -82,8 +83,8 @@ export function Calendar({ date }: { date?: string }) {
       )}
       <section className="stack">
         <div className="rowhead">
-          <span className="cap grow">{wide ? longDate(sel) : shortLongDate(sel)}</span>
-          {note && <button className="pill" onClick={async () => go({ name: "editor", path: await openDaily(sel) })}>Open note</button>}
+          <h2 className="dayttl grow">{wide ? longDate(sel) : shortLongDate(sel)}</h2>
+          {note && <button className="link" onClick={async () => go({ name: "editor", path: await openDaily(sel) })}>Open note ›</button>}
         </div>
         {inNote.map((x) => <TaskRow key={x.id} task={x} source={false} />)}
         {dueOn.map((x) => <TaskRow key={x.id} task={x} />)}
