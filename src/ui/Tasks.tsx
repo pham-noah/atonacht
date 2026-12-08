@@ -1,11 +1,11 @@
-import { useMemo, useState } from "react";
+import { useDeferredValue, useMemo, useState } from "react";
 import { addDays, today } from "../lib/dates";
 import { describeWhen, parseWhen } from "../lib/natural";
 import { usePrefs } from "../prefs";
 import { groupTasks } from "../lib/tasks";
 import { describeQuery, parseQuery, taskMatches } from "../lib/search";
 import { useStore } from "../store";
-import { Icon, PageHead, TaskRow } from "./common";
+import { Count, Icon, PageHead, TaskRow } from "./common";
 
 const PAGE = 100; // rows drawn per section before "Show more"
 
@@ -21,7 +21,10 @@ export function Tasks({ query = "" }: { query?: string }) {
   const day = today();
   // The same search a note takes (tag:, due:, is:), read against the tasks themselves: this screen is where a task
   // buried in a folder of notes has to be findable without knowing which note it is in.
-  const parsed = useMemo(() => parseQuery(q), [q]);
+  // Typing stays at frame rate while the sweep over every note catches up: the query that drives the results is one
+  // render behind the one in the box.
+  const shown = useDeferredValue(q);
+  const parsed = useMemo(() => parseQuery(shown), [shown]);
   const matched = useMemo(() => tasks.filter((x) => taskMatches(parsed, x, day)), [tasks, parsed, day]);
   const base = useMemo(() => (tag ? matched.filter((x) => x.tags.includes(tag)) : matched), [matched, tag]);
   const tags = [...new Set(tasks.flatMap((x) => x.tags))].sort();
@@ -63,8 +66,8 @@ export function Tasks({ query = "" }: { query?: string }) {
       </div>
       {parsed.filtered && <p className="muted small queryhint">{describeQuery(parsed)} · {matched.length} task{matched.length === 1 ? "" : "s"}</p>}
       <div className="seg segfull" aria-label="Status">
-        <button aria-pressed={status === "open"} className={status === "open" ? "on" : ""} onClick={() => setStatus("open")}>Open<span className="segcount">{open}</span></button>
-        <button aria-pressed={status === "done"} className={status === "done" ? "on" : ""} onClick={() => setStatus("done")}>Done<span className="segcount">{done.length}</span></button>
+        <button aria-pressed={status === "open"} className={status === "open" ? "on" : ""} onClick={() => setStatus("open")}>Open<Count n={open} className="segcount" /></button>
+        <button aria-pressed={status === "done"} className={status === "done" ? "on" : ""} onClick={() => setStatus("done")}>Done<Count n={done.length} className="segcount" /></button>
       </div>
       {(filterCount > 0 || pick) && (
         <div className="pillrow scrollrow tagrow filterchips">

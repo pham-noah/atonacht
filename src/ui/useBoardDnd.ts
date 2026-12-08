@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { haptic } from "../lib/haptics";
 
 export interface Spot { col: number; index: number }
 export interface Source { col: number; card: number }
@@ -118,6 +119,7 @@ export function useBoardDnd(opts: Options) {
     const block = (e: TouchEvent) => e.preventDefault(); // while a card is carried, the finger must not scroll the page
     window.addEventListener("touchmove", block, { passive: false });
     cleanups.current.push(() => window.removeEventListener("touchmove", block));
+    haptic("pick");
     setDrag(s.from);
     setSay(`Picked up ${o.current.cardName(s.from)}. Move it, then let go to drop it.`);
     s.raf = requestAnimationFrame(autoScroll);
@@ -144,7 +146,7 @@ export function useBoardDnd(opts: Options) {
         if (dist < MOUSE_SLOP) return;
         activate(s);
       }
-      if (s.ghost) s.ghost.style.transform = `translate(${s.x - s.offX}px, ${s.y - s.offY}px) rotate(2deg)`;
+      if (s.ghost) s.ghost.style.transform = `translate(${s.x - s.offX}px, ${s.y - s.offY}px) rotate(2deg) scale(1.03)`;
       const next = locate(s.x, s.y);
       if (next && (!s.over || next.col !== s.over.col || next.index !== s.over.index)) {
         s.over = next;
@@ -161,6 +163,7 @@ export function useBoardDnd(opts: Options) {
         window.addEventListener("click", stop, { capture: true, once: true });
         setTimeout(() => window.removeEventListener("click", stop, { capture: true }), 0); // the browser fires that click right after pointerup, before any timer
         if (target) {
+          haptic("drop");
           o.current.onDrop(s.from, target);
           setSay(`Dropped in ${o.current.columnName(target.col)}.`);
         }

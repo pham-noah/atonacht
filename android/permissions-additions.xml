@@ -4,3 +4,5 @@
 <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 <!-- Installing an update the app downloaded itself: without this the package-installer intent is blocked. -->
 <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+<!-- A WebView ignores navigator.vibrate unless the app holds this, so every pulse would be silent. -->
+<uses-permission android:name="android.permission.VIBRATE" />

@@ -8,6 +8,7 @@ import { Priority, Task } from "../lib/tasks";
 import { dateOfDaily, isDailyPath } from "../lib/daily";
 import { columnsFor } from "../lib/kanban";
 import { swipeDirection } from "../lib/swipe";
+import { haptic } from "../lib/haptics";
 import { composing } from "../lib/keys";
 import { useNav } from "../nav";
 import { usePrefs } from "../prefs";
@@ -37,6 +38,12 @@ const PATHS: Record<string, string> = {
   down: "M6 9l6 6 6-6",
   more: "M5 12h.01M12 12h.01M19 12h.01",
 };
+/** A number that slides up when it changes: keying the span on the value makes React mount a new one, which
+ *  restarts the entry animation. */
+export const Count = ({ n, className }: { n: number | string; className?: string }) => (
+  <span key={String(n)} className={className ? `count ${className}` : "count"}>{n}</span>
+);
+
 export const Icon = ({ name, size = 22 }: { name: string; size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
     <path d={PATHS[name]} />
@@ -202,6 +209,16 @@ export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Ta
   const swiped = useRef(false);
   // live drag: the row slides and a panel is revealed behind it
   const [dx, setDx] = useState(0);
+  const [leaving, setLeaving] = useState(false);
+
+  /** Completing a row plays its own exit before the list takes the row away, so the tick lands and the row folds
+   *  out instead of blinking. The write is held for that 140ms; a second tap during it goes straight through. */
+  const complete = () => {
+    if (task.done || leaving) { void toggle(task); return; }
+    haptic("tick");
+    setLeaving(true);
+    setTimeout(() => void toggle(task), 140);
+  };
   const [dragging, setDragging] = useState(false);
   const stopPress = () => {
     if (press.current) clearTimeout(press.current);
@@ -233,7 +250,7 @@ export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Ta
     const dir = swipeDirection(e.clientX - s.x, e.clientY - s.y, 56); // 70+ pixels was a long drag for one thumb
     if (!dir) return;
     swiped.current = true; // the click that follows must not start an inline rename
-    if (dir === "right" && prefs.swipeRight === "complete") void toggle(task);
+    if (dir === "right" && prefs.swipeRight === "complete") complete();
     if (dir === "left" && prefs.swipeLeft === "tomorrow" && !task.done) void updateTask(task, { due: addDays(today(), 1) });
     if (dir === "left" && prefs.swipeLeft === "delete") void deleteTask(task);
     setTimeout(() => (swiped.current = false), 400); // a click arrives right after the pointerup
@@ -247,7 +264,7 @@ export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Ta
   const overdue = !task.done && task.due && task.due < today();
   return (
     <div
-      className={`row${dragging ? " swiping" : ""}`}
+      className={`row${dragging ? " swiping" : ""}${leaving ? " leaving" : ""}`}
       data-armed={Math.abs(dx) >= COMMIT ? "yes" : undefined}
       onPointerDown={(e) => {
         start.current = { x: e.clientX, y: e.clientY };
@@ -284,7 +301,7 @@ export const TaskRow = memo(function TaskRow({ task, source = true }: { task: Ta
     >
       <SwipePanel dx={dx} commit={COMMIT} cap={CAP} right={prefs.swipeRight} left={prefs.swipeLeft} />
       <div className="rowin" style={{ transform: `translateX(${dx}px)`, transition: dragging ? "none" : undefined }}>
-      <input type="checkbox" checked={task.done} onChange={() => toggle(task)} aria-label={`Complete: ${task.title}`} />
+      <input type="checkbox" checked={task.done} onChange={complete} aria-label={`Complete: ${task.title}`} />
       <div className="rmain">
         {renaming ? (
           <input

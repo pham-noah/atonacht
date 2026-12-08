@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import { useWide } from "../useWide";
 import { today } from "../lib/dates";
 import { fillTemplate } from "../lib/templates";
@@ -59,7 +59,9 @@ export function Notes({ folder, query = "" }: { folder?: string; query?: string 
   const [shown, setShown] = useState(PAGE);
   const [sort, setSort] = useState<"modified" | "title">("modified");
   // tag:x, in:folder, due:overdue, is:open, has:task narrow the list; everything else is still plain text.
-  const parsed = useMemo(() => parseQuery(q), [q]);
+  // The field types at frame rate; the sweep over the folder catches up a render later.
+  const typed = useDeferredValue(q);
+  const parsed = useMemo(() => parseQuery(typed), [typed]);
   const needle = parsed.text.toLowerCase();
   // Building this list scans every note's text, so it only happens when the notes or the search actually change.
   const list = useMemo(

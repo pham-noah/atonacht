@@ -1023,3 +1023,54 @@ body:has(.kghost){cursor:grabbing}
 .ktitle{overflow-wrap:anywhere;word-break:break-word}
 .kcard,.kcard .kmain,.kcard .kbody{min-width:0}
 .kmeta{overflow-wrap:anywhere;min-width:0}
+/* ---------- feel: hover, blur, offscreen rows ---------- */
+
+/* A touchscreen has no hover, but the engine keeps :hover on the tapped element until something else is tapped, so a
+   row stayed lit and every card kept showing its drag grip. Ask for a real pointer before drawing a hover. */
+@media (hover:hover){
+  .chipbtn:hover{background:color-mix(in srgb,var(--acc) 22%,var(--chip))}
+  .newnote:hover{color:var(--txt);border-color:var(--acc)}
+  .weekline:hover{color:var(--txt);text-decoration:underline}
+  .kcard:hover .kgrip{opacity:.8}
+  .cm-box:hover{background:var(--chip)}
+}
+
+/* These four sit at 0.97 opacity or over a flat page, so the blurred backdrop behind them is not visible — but on
+   Android each one is another readback of everything behind it on every frame the list moves. */
+.tabs,.addbar,.card,.folder{backdrop-filter:none;-webkit-backdrop-filter:none}
+
+/* Rows and cards that are off screen cost layout and paint for nothing. The size is a hint, so the scrollbar does not
+   jump; a row that scrolls into view is laid out then. */
+.tasklist .row,.noterow,.kcard{content-visibility:auto;contain-intrinsic-size:auto 52px}
+
+/* ---------- feel: motion ---------- */
+
+@keyframes rowIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes dayPop{0%{transform:scale(1)}45%{transform:scale(1.12)}100%{transform:scale(1)}}
+@keyframes numIn{from{opacity:0;transform:translateY(70%)}to{opacity:1;transform:none}}
+
+/* A list that arrives as one block reads as a redraw; eight rows landing a frame apart read as the screen opening. */
+.tasklist .row,.noterow{animation:rowIn .22s cubic-bezier(.2,.8,.2,1) both}
+.tasklist .row:nth-of-type(2),.noterow:nth-of-type(2){animation-delay:18ms}
+.tasklist .row:nth-of-type(3),.noterow:nth-of-type(3){animation-delay:36ms}
+.tasklist .row:nth-of-type(4),.noterow:nth-of-type(4){animation-delay:54ms}
+.tasklist .row:nth-of-type(5),.noterow:nth-of-type(5){animation-delay:72ms}
+.tasklist .row:nth-of-type(6),.noterow:nth-of-type(6){animation-delay:90ms}
+.tasklist .row:nth-of-type(7),.noterow:nth-of-type(7){animation-delay:108ms}
+.tasklist .row:nth-of-type(n+8),.noterow:nth-of-type(n+8){animation-delay:120ms}
+
+/* The day you tap grows into place instead of being drawn already selected. */
+.cal .d.on{animation:dayPop .18s cubic-bezier(.2,.8,.2,1)}
+
+/* A count that changes is a number arriving, not a number replaced: it slides up out of the old one. */
+.count{display:inline-block;animation:numIn .18s cubic-bezier(.2,.8,.2,1)}
+
+@media (prefers-reduced-motion: reduce){
+  .tasklist .row,.noterow,.cal .d.on,.count,.row.leaving{animation:none}
+}
+/* A row that is being completed steps out of the list instead of vanishing between two frames. */
+@keyframes rowOut{to{opacity:0;transform:translateX(-14px)}}
+.row.leaving{animation:rowOut .14s cubic-bezier(.4,0,1,1) both}
+
+/* The carried card grows slightly under the finger; the shadow it already has does the lifting. */
+.kghost{transform-origin:50% 30%}

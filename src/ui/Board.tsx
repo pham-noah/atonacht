@@ -7,7 +7,7 @@ import { Task, parseTaskLine } from "../lib/tasks";
 import { useNav } from "../nav";
 import { usePrefs } from "../prefs";
 import { useActions, useStore } from "../store";
-import { Icon, Modal, PageHead, TaskDialog, TaskMeta } from "./common";
+import { Count, Icon, Modal, PageHead, TaskDialog, TaskMeta } from "./common";
 import { Source, useBoardDnd } from "./useBoardDnd";
 import { useWide } from "../useWide";
 
@@ -99,7 +99,7 @@ function GlobalBoard({ tag }: { tag: string | null }) {
           const draw = list.slice(0, PAGE + (more[column.id] ?? 0));
           return (
             <section key={column.id} role="listitem" aria-label={column.title} data-col-drop={ci} className={`kcol${!wide && shownCol !== column.id ? " hidden" : ""}${dnd.over?.col === ci && dnd.drag ? " over" : ""}`}>
-              <header className="khead"><span className="cap grow">{column.title}</span><span className="kcount">{list.length}</span></header>
+              <header className="khead"><span className="cap grow">{column.title}</span><Count n={list.length} className="kcount" /></header>
               <div className="kbody">
                 {draw.map((t, i) => (
                   <div className="kcardwrap" key={t.id}>
@@ -152,7 +152,7 @@ function ProjectBoard({ path }: { path: string }) {
       <div className="board" role="list">
         {board.columns.map((col, ci) => (
           <section key={`${ci}-${col.title}`} role="listitem" aria-label={col.title} data-col-drop={ci} className={`kcol${line?.col === ci ? " over" : ""}`}>
-            <header className="khead"><span className="cap grow">{col.title}</span><span className="kcount">{col.cards.length}</span></header>
+            <header className="khead"><span className="cap grow">{col.title}</span><Count n={col.cards.length} className="kcount" /></header>
             <div className="kbody">
             {col.cards.map((card, i) => {
               const t = parseTaskLine("", 0, `- [ ] ${card.text}`);
