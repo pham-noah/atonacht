@@ -1,0 +1,9 @@
+Every tab sits tighter: three rows where two fit before, the controls the drawing's size, and one even gap between blocks instead of dead space.
+
+Calendar is a wall calendar again: weekday initials, the neighbouring months greyed in the gaps, the picked day a small rounded square.
+
+Board cards are cards, not strips — a date chip, tags, and a long pasted URL wraps inside its column instead of painting over the next one.
+
+Hover only where there is a real pointer, so a tapped row no longer stays lit. Completing a row fades it out with a short vibration, and counts tick up when they change.
+
+Home is one list with finished work struck where it sits, and empty notes say "No text yet" instead of collapsing to a bare title.
