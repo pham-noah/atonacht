@@ -1018,3 +1018,8 @@ body:has(.kghost){cursor:grabbing}
   .card .addrow{background:transparent;padding:2px 0 0}
   .kcard .tflag{width:12px;height:12px}
 }
+/* A card title pasted as a URL or a long identifier has no space to break at, and a flex child without min-width:0
+   cannot shrink, so the text painted straight through the next column. Same fix as `.nt` already had. */
+.ktitle{overflow-wrap:anywhere;word-break:break-word}
+.kcard,.kcard .kmain,.kcard .kbody{min-width:0}
+.kmeta{overflow-wrap:anywhere;min-width:0}
