@@ -8,7 +8,7 @@ import { describeQuery, noteMatches, parseQuery } from "../lib/search";
 import { useNav } from "../nav";
 import { usePrefs } from "../prefs";
 import { useStore } from "../store";
-import { BackBar, Modal, PageHead } from "./common";
+import { BackBar, Icon, Modal, PageHead } from "./common";
 import { hasPointer, useMenu } from "./ContextMenu";
 
 const PAGE = 100; // rows drawn before "Show more", like the task list
@@ -164,11 +164,11 @@ export function Notes({ folder, query = "" }: { folder?: string; query?: string 
               });
             }}
           >
-            <span className="nt">{pinned.includes(p) && <span className="pin" aria-label="Pinned">▾</span>}{noteTitle(p, c)}</span>
+            <span className="nt">{pinned.includes(p) && <Icon name="pin" size={13} />}{noteTitle(p, c)}</span>
             <span className="when muted small">{age(mtimes[p] ?? 0)}</span>
-            {(hit || snippet(c)) && (
-              <span className={hit ? "snip muted small" : `snip muted small${snippetIsQuote(c) ? " q" : ""}`}>{hit ? <>{hit.before}<mark>{hit.hit}</mark>{hit.after}</> : snippet(c)}</span>
-            )}
+            {/* Every row keeps its second line, as drawn: an empty note says "No text yet" instead of collapsing to a
+                bare title, which is what made an empty row look broken next to a full one. */}
+            <span className={hit ? "snip muted small" : `snip muted small${snippetIsQuote(c) ? " q" : ""}`}>{hit ? <>{hit.before}<mark>{hit.hit}</mark>{hit.after}</> : snippet(c) || "No text yet"}</span>
           </button>
             );
           })}

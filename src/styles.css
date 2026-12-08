@@ -996,3 +996,25 @@ body:has(.kghost){cursor:grabbing}
 @media (max-width:899px){
   .cal .d.on::after{content:none}
 }
+/* ---------- the drawn geometry, read off the drawing at 1:1 ----------
+   Board: the drawn card is 324 wide inside a 356 column (16 inset each side), 70 tall, with 11 between cards; ours
+   was 362 wide and 63 tall, so it read as a long strip rather than a card. Home: the add field carried its own
+   border-top, which drew a line under the last finished task. Calendar: the drawn selection is a rounded square with
+   a 10px radius, and the week summary opens with a small dot. */
+@media (max-width:899px){
+  .kcol{padding:0 16px}
+  .kbody{gap:11px}
+  .kcard{padding:12px 16px;min-height:70px;gap:4px}
+  .card .addrow{border-top:0}
+  .card .row:last-of-type{border-bottom:0}
+  .cal .d.on{border-radius:10px}
+  .weekline::before{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:7px;
+                    vertical-align:1px;background:currentColor;opacity:.5}
+  .cal .d.oth{opacity:.4}
+}
+/* the add row kept a 0.08 fill of its own inside the card, so the field read as a panel stacked on a panel; the input
+   already carries the pill */
+@media (max-width:899px){
+  .card .addrow{background:transparent;padding:2px 0 0}
+  .kcard .tflag{width:12px;height:12px}
+}

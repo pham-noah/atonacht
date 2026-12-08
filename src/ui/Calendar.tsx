@@ -36,7 +36,12 @@ export function Calendar({ date }: { date?: string }) {
   const dueDays = new Set(tasks.filter((t) => !t.done && t.due).map((t) => t.due!));
 
   const cells = [];
-  for (let i = 0; i < lead; i++) cells.push(<span key={`b${i}`} />);
+  // The drawn calendar fills the gaps with the neighbouring months greyed out: a blank first row reads as a grid
+  // that failed to start, and the greyed numbers still say which weekday the month opened on.
+  const prevDays = new Date(view.y, view.m, 0).getDate();
+  for (let i = 0; i < lead; i++) {
+    cells.push(<span key={`b${i}`} className="d oth" aria-hidden="true">{prevDays - lead + 1 + i}</span>);
+  }
   for (let d = 1; d <= days; d++) {
     const key = `${view.y}-${pad(view.m + 1)}-${pad(d)}`;
     const open = dueDays.has(key) || openIn.has(dailyPath(key));
@@ -52,6 +57,10 @@ export function Calendar({ date }: { date?: string }) {
       >{d}</button>,
     );
   }
+
+  // The last row is padded the same way, so every month is a whole number of weeks and the grid keeps its height.
+  const tail = (7 - ((lead + days) % 7)) % 7;
+  for (let i = 1; i <= tail; i++) cells.push(<span key={`t${i}`} className="d oth" aria-hidden="true">{i}</span>);
 
   const onToday = view.y === Number(t.slice(0, 4)) && view.m === Number(t.slice(5, 7)) - 1;
   // One line of week context, and it is a way in: the count is a button into Tasks with the filter already on.
