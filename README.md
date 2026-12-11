@@ -1,3 +1,6 @@
+> **Discontinued.** No further releases or fixes — Atonacht stops here.
+> If you want to keep working on it, fork it.
+
 <p align="center">
   <img src="docs/readme/desktop-board.png" width="840" alt="Atonacht on a laptop: the board with To do, Doing and Done columns beside the sidebar, today's tasks and the folders">
 </p>
