@@ -19,6 +19,7 @@
   <img src="docs/readme/badge-tests.svg" height="28" alt="319 tests">
   <img src="docs/readme/badge-licence.svg" height="28" alt="licence Apache-2.0">
   <img src="docs/readme/badge-privacy.svg" height="28" alt="no account">
+  <a href="https://discord.gg/tz42eZyNtD"><img src="docs/readme/badge-discord.svg" height="28" alt="Discord: join the server"></a>
 </p>
 
 <p align="center">
